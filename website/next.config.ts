@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { macbookModelUrl } from "./app/services/custom-video-platform/macbookAsset";
 
 const nextConfig: NextConfig = {
   compress: true,
@@ -17,7 +18,8 @@ const nextConfig: NextConfig = {
     return [
       // Content-hashed scene assets can be reused across visits without a download.
       ...[
-        "/models/macbook/macbook-pro-14.ccd3d18d.glb",
+        macbookModelUrl,
+        "/video-platform/macbook-entry.4dcf7a0d.webp",
         "/video-platform/powered-by-optiflowz.fa79794a.svg",
       ].map((source) => ({
         source,

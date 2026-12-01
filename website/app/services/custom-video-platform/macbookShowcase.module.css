@@ -31,7 +31,14 @@
   /* Blend the recorded studio background into the hero's distant glow. */
   mask-image: linear-gradient(to bottom, transparent, #000 16%, #000 90%, transparent);
 }
-.ready .stage { opacity: 1; }
+.ready .stage, .stage.entryPreview { opacity: 1; }
+
+@media (width > 1024px) {
+  .entryPreview {
+    background: url("/video-platform/macbook-entry.4dcf7a0d.webp") center / contain no-repeat;
+  }
+  .entryPreview canvas { visibility: hidden; }
+}
 
 .poweredBy {
   position: absolute;

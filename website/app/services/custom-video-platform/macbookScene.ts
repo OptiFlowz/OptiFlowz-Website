@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { macbookModelUrl } from "./macbookAsset";
 import { prepareMacbook14 } from "./prepareMacbook14";
 import { createMacbookCameraFitter } from "./fitMacbookCamera";
 
@@ -310,7 +311,7 @@ export function mountMacbookScene(
   async function loadModel() {
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     const [modelResult, posterResult] = await Promise.allSettled([
-      loader.loadAsync("/models/macbook/macbook-pro-14.ccd3d18d.glb"),
+      loader.loadAsync(macbookModelUrl),
       new THREE.TextureLoader().loadAsync("/video-platform/platform-tour-poster.webp"),
     ]);
     if (modelResult.status === "fulfilled") rememberResources(modelResult.value.scene);
@@ -345,7 +346,7 @@ export function mountMacbookScene(
       model.updateMatrixWorld(true);
       model.traverse((child) => {
         if (!(child instanceof THREE.Mesh)) return;
-        child.geometry.computeBoundingBox();
+        if (!child.geometry.boundingBox) child.geometry.computeBoundingBox();
         const bounds = child.geometry.boundingBox;
         if (!bounds) return;
         for (const x of [bounds.min.x, bounds.max.x]) {

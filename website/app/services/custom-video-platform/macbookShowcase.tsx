@@ -14,6 +14,10 @@ type Props = {
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const ease = (value: number) => { const t = clamp(value); return t * t * (3 - 2 * t); };
 
+function loadDemo(video: HTMLVideoElement) {
+  if (!video.getAttribute("src")) video.src = "/video-platform/platform-tour.mp4";
+}
+
 export default function MacbookShowcase({ heroRef, revealAllowed }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
   const poweredByRef = useRef<HTMLDivElement>(null);
@@ -25,6 +29,7 @@ export default function MacbookShowcase({ heroRef, revealAllowed }: Props) {
   const userPlayed = useRef(false);
   const revealAllowedRef = useRef(revealAllowed);
   const syncPlaybackRef = useRef<(() => void) | null>(null);
+  const [canPreviewEntry, setCanPreviewEntry] = useState(false);
   const [isReady, setIsReady] = useState(false);
   const [hasFailed, setHasFailed] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -47,6 +52,7 @@ export default function MacbookShowcase({ heroRef, revealAllowed }: Props) {
     let targetPhase = 0;
     let phase = progressRef.current + exitProgressRef.current;
     let initialized = false;
+    let enteredAtStart = false;
     let stickyTop = 96;
     let stickyMargin = 0;
     let entryRange = 1;
@@ -104,6 +110,11 @@ export default function MacbookShowcase({ heroRef, revealAllowed }: Props) {
         hero!.style.setProperty("--macbook-scene-height", sceneHeight);
       }
       targetPhase = readProgress() + readExitProgress();
+      if (!initialized) enteredAtStart = targetPhase === 0;
+      // The desktop still uses the height-limited camera fit of this exact render.
+      // Narrower stages and restored scroll positions need the live camera.
+      setCanPreviewEntry(enteredAtStart && !motion.matches &&
+        (responsiveVideo.matches || stage!.clientWidth / stage!.clientHeight >= 2352 / 1280));
       if (!initialized || motion.matches) {
         phase = targetPhase;
         progressRef.current = clamp(phase);
@@ -178,10 +189,7 @@ export default function MacbookShowcase({ heroRef, revealAllowed }: Props) {
         setIsReady(ready);
         setHasFailed(!ready);
         canPresent = !responsiveVideo.matches || !ready;
-        if (!ready && !video!.getAttribute("src")) {
-          video!.src = "/video-platform/platform-tour.mp4";
-          video!.load();
-        }
+        if (canPresent) loadDemo(video!);
         syncPlayback();
         syncPose();
       };
@@ -192,8 +200,6 @@ export default function MacbookShowcase({ heroRef, revealAllowed }: Props) {
         syncPose();
         return;
       }
-      video!.src = "/video-platform/platform-tour.mp4";
-      video!.load();
       import("./macbookScene")
       .then(({ mountMacbookScene }) => {
         if (disposed || currentGeneration !== generation) return;
@@ -230,6 +236,7 @@ export default function MacbookShowcase({ heroRef, revealAllowed }: Props) {
     const video = videoRef.current;
     if (!video) return;
     if (video.paused) {
+      loadDemo(video);
       userPlayed.current = true;
       userPaused.current = false;
       void video.play().catch(() => {});
@@ -239,14 +246,16 @@ export default function MacbookShowcase({ heroRef, revealAllowed }: Props) {
     }
   }
 
+  const previewEntry = canPreviewEntry && !isReady && !hasFailed;
+
   return (
-    <div className={`${styles.showcase} ${isReady ? styles.ready : ""} ${hasFailed ? styles.failed : ""} ${revealAllowed && (isReady || hasFailed) ? styles.revealed : ""}`}>
+    <div className={`${styles.showcase} ${isReady ? styles.ready : ""} ${hasFailed ? styles.failed : ""} ${revealAllowed && (previewEntry || isReady || hasFailed) ? styles.revealed : ""}`}>
       <div className={styles.deviceFrame}>
         <div ref={poweredByRef} className={styles.poweredBy} aria-hidden="true">
           <Image src="/video-platform/powered-by-optiflowz.fa79794a.svg" width={1934} height={141}
             alt="Powered by the OptiFlowz Video Platform" loading="eager" />
         </div>
-        <div ref={stageRef} className={styles.stage} role="img" aria-hidden={hasFailed}
+        <div ref={stageRef} className={`${styles.stage} ${previewEntry ? styles.entryPreview : ""}`} role="img" aria-hidden={hasFailed}
           aria-label="A 14-inch Space Black MacBook Pro displaying the OptiFlowz platform. Scroll to rotate it toward you, then close the lid as it leaves the screen." />
         <video ref={videoRef} className={styles.videoSource}
           poster="/video-platform/platform-tour-poster.webp" muted loop playsInline preload="metadata"

@@ -3,6 +3,7 @@ import Link from "next/link";
 import ReusableTimelineSection, { TimelineSectionItem } from "@/app/components/reusableTimeLineSection";
 import { ArrowSVG } from "../../constants";
 import FadeInOnScroll from "@/app/components/fadeInOnScroll";
+import { macbookModelUrl } from "./macbookAsset";
 import VideoPlatformHero from "./videoPlatformHero";
 import VideoPlatformFeatures from "./videoPlatformFeatures";
 
@@ -99,6 +100,7 @@ export default function Pricing() {
 
   return (
     <main className="pp-main video-platform-page">
+      <link rel="preload" as="fetch" href={macbookModelUrl} crossOrigin="anonymous" media="(width > 1024px)" />
       <VideoPlatformHero />
       <VideoPlatformFeatures>
         <FadeInOnScroll delay={200} threshold={0.01}>
