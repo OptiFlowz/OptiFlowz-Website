@@ -602,7 +602,8 @@ article ul li{
 }
 
 .article-related-section{
-  width: min(var(--contentWidth), calc(100% - 40px));
+  width: 100%;
+  max-width: var(--contentWidth);
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
@@ -706,11 +707,11 @@ article ul li{
 .blog-hero-copy{
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 0.75rem;
 }
 
 .blog-hero .mainTitlePP{
-  font-size: 2.5rem;
+  font-size: 2.25rem;
 }
 
 .pp-main .blog-hero p{
@@ -1161,7 +1162,7 @@ article ul li{
   }
 
   .blog-hero .mainTitlePP{
-    font-size: 2.5rem;
+    font-size: 1.95rem;
   }
 
   .blog-filter-arrow{
@@ -1973,15 +1974,19 @@ main{
 }
 
 .mainTitle{
-  font-size: 2.5rem;
-  line-height: 1.05;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
   width: 100%;
   text-align: left;
 }
 
 .mainTitlePP{
-  font-size: 2.5rem;
-  line-height: 1.1;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
   width: 100%;
   text-align: left;
 }
@@ -2998,7 +3003,7 @@ main{
 .contact-page-intro{
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
+  gap: 0.85rem;
 }
 
 .contact-page-intro p{
@@ -3204,7 +3209,7 @@ main{
 .release-notes-intro{
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.85rem;
 }
 
 .release-notes-intro p{
@@ -3627,7 +3632,7 @@ main{
 }
 
 .about-page > .about-hero{
-  margin-bottom: clamp(-5rem, -6vw, -3rem);
+  margin-bottom: calc(-1 * clamp(5rem, 9vw, 9rem) + clamp(2.5rem, 4vw, 3.75rem));
 }
 
 .pp-main.about-page section.about-hero,
@@ -3650,7 +3655,7 @@ main{
 .pp-main.about-page section.about-hero{
   position: relative;
   isolation: isolate;
-  min-height: clamp(340px, 45vh, 420px);
+  min-height: 0;
   align-items: center;
   justify-content: flex-start;
   overflow: hidden;
@@ -4112,17 +4117,28 @@ main{
     gap: 5.5rem;
   }
 
+  .about-page > .about-hero{
+    margin-bottom: -3rem;
+  }
+
   .pp-main.about-page section.about-hero{
-    min-height: 410px;
+    min-height: 0;
+  }
+
+  .about-hero-statement{
+    padding-inline: 16px;
   }
 
   .about-hero-statement h1{
-    font-size: clamp(2.8rem, 9vw, 4rem);
+    font-size: clamp(2.65rem, 6.8vw, 3.45rem);
+    line-height: 1.03;
   }
 
   .about-pillars-grid{
     grid-template-columns: 1fr;
     gap: 3rem;
+    width: min(100%, 620px);
+    margin-inline: auto;
   }
 
   .about-pillar-visual{
@@ -4136,21 +4152,56 @@ main{
     padding-top: 120px;
   }
 
+  .about-page > .about-hero{
+    margin-bottom: -2.25rem;
+  }
+
   .pp-main.about-page section.about-hero{
-    min-height: 390px;
+    min-height: 0;
   }
 
   .about-hero-statement{
-    padding-inline: 20px;
+    align-items: flex-start;
+    text-align: left;
+    gap: 1.15rem;
+    width: min(100%, 620px);
+    padding-top: 1.25rem;
+    padding-inline: 0;
   }
 
   .about-hero-statement h1{
-    font-size: clamp(2.45rem, 10.8vw, 3.25rem);
-    line-height: 1.02;
+    font-size: clamp(1.72rem, 7.6vw, 2.65rem);
+    line-height: 1.06;
+    letter-spacing: -0.04em;
+    text-align: left;
+    text-wrap: normal;
   }
 
   .pp-main .about-hero-statement > p{
-    font-size: 1rem;
+    font-size: 0.98rem;
+    text-align: left;
+    text-wrap: pretty;
+  }
+
+  .video-platform-hero-copy{
+    align-items: flex-start;
+    text-align: left;
+    padding-inline: 8px;
+  }
+
+  .video-platform-hero h1{
+    font-size: clamp(2.05rem, 8.6vw, 2.75rem);
+    line-height: 1.04;
+    text-align: left;
+  }
+
+  .pp-main .video-platform-lede{
+    text-align: left;
+  }
+
+  .video-platform-actions{
+    align-items: flex-start;
+    justify-content: flex-start;
   }
 
   .about-mission h2{
@@ -4164,6 +4215,8 @@ main{
   .about-team-grid,
   .about-journal-grid{
     grid-template-columns: 1fr;
+    width: min(100%, 620px);
+    margin-inline: auto;
   }
 
   .about-team-photo{
@@ -4173,7 +4226,8 @@ main{
 }
 
 @media (max-width: 500px){
-  .about-journal-section .about-section-heading{
+  .about-journal-section .about-section-heading,
+  .article-related-section .about-section-heading{
     align-items: stretch;
     flex-direction: column;
     gap: 1rem;
@@ -4857,18 +4911,18 @@ main{
   }
   .pp-main section.video-platform-hero{ width: calc(100vw - 24px); }
   .pp-main section.video-platform-hero{ padding-top: 136px; }
-  .video-platform-hero-copy{ width: 100%; }
-  .video-platform-hero h1{ font-size: clamp(2.65rem, 13.2vw, 4rem); }
-  .pp-main .video-platform-lede{ margin-top: 1.35rem; font-size: 1.05rem; }
+  .video-platform-hero-copy{ width: 100%; align-items: flex-start; text-align: left; padding-inline: 10px; }
+  .video-platform-hero h1{ font-size: clamp(1.95rem, 8.6vw, 2.5rem); line-height: 1.04; text-align: left; }
+  .pp-main .video-platform-lede{ margin-top: 1.15rem; font-size: 1rem; text-align: left; }
   .video-platform-actions{
     width: 100%;
     flex-direction: column;
-    align-items: center;
+    align-items: stretch;
     gap: 0.85rem;
-    margin-top: 1.6rem;
+    margin-top: 1.5rem;
   }
   .video-platform-actions .button{
-    width: 80%;
+    width: 100%;
     min-width: 0;
     min-height: 44px;
     padding-block: 10px;
@@ -4897,7 +4951,7 @@ main{
     gap: 2rem;
   }
   .release-notes-intro .mainTitlePP{
-    font-size: 2.25rem;
+    font-size: 1.85rem;
   }
   .release-notes-timeline .project-label h2,
   .release-notes-timeline .project-label h3{
@@ -4924,8 +4978,9 @@ main{
   .release-change-text{
     font-size: 0.96rem;
   }
-  .mainTitle{
-    font-size: 2rem;
+  .mainTitle,
+  .mainTitlePP{
+    font-size: 1.85rem;
   }
   .article-main article h1{
     font-size: 1.65rem;
@@ -5189,8 +5244,9 @@ main{
 @media (max-width: 700px){
   .pp-main section.video-platform-hero{ min-height: var(--macbook-scene-height, 160svh); }
   .video-platform-sticky{
-    margin-top: 0.75rem;
-    height: min(74vw, calc(100svh - 116px));
+    top: max(124px, 20svh);
+    margin-top: 2rem;
+    height: min(74vw, calc(100svh - 140px));
   }
 }
 

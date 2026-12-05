@@ -14,8 +14,8 @@ const VARIANTS: Record<"small" | "medium", SpriteVariant> = {
   small: {
     prefix: "small",
     frameCount: 91,
-    tileWidth: 780,
-    tileHeight: 718,
+    tileWidth: 756,
+    tileHeight: 508,
     cols: 2,
     rows: 2,
     sheetCount: 23,
@@ -31,8 +31,9 @@ const VARIANTS: Record<"small" | "medium", SpriteVariant> = {
   },
 };
 
-const MAX_DECODED_SHEETS = 8;
-const PREFETCH_RADIUS = 2;
+const MAX_DECODED_SHEETS_SMALL = 14;
+const MAX_DECODED_SHEETS_MEDIUM = 10;
+const PREFETCH_RADIUS = 4;
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
@@ -46,8 +47,9 @@ function releaseSheet(sheet: DecodedSheet) {
 
 /**
  * Full-resolution poses matching the desktop 3D scene, rendered from pre-fetched
- * 2x2 WebP sprite sheets onto a canvas with a bounded ImageBitmap LRU cache
- * for crisp, zero-seek-latency 60/120fps scrolling on iOS Safari.
+ * transparent 2x2 WebP sprite sheets onto a canvas. Draws synchronously inside
+ * setScrollProgress (no extra rAF hop) with proactive background ImageBitmap
+ * decoding for native 60/120fps scrolling on iOS Safari.
  */
 export function mountMacbookVideo(
   host: HTMLElement,
@@ -57,16 +59,13 @@ export function mountMacbookVideo(
     ? VARIANTS.small
     : VARIANTS.medium;
   const isMedium = variant.prefix === "medium";
+  const maxDecodedSheets = isMedium ? MAX_DECODED_SHEETS_MEDIUM : MAX_DECODED_SHEETS_SMALL;
   const perSheet = variant.cols * variant.rows;
   const lastFrame = variant.frameCount - 1;
   const turnFrames = Math.floor(lastFrame / 2);
 
-  // Trim dead transparent margins on both phone and medium so the laptop
-  // fills the viewport edge-to-edge right below the hero copy without clipping.
-  const smallCropX = 16;
-  const smallCropY = 112;
-  const canvasWidth = isMedium ? variant.tileWidth : 756;
-  const canvasHeight = isMedium ? 720 : 508;
+  const canvasWidth = variant.tileWidth;
+  const canvasHeight = isMedium ? 720 : variant.tileHeight;
 
   const canvas = document.createElement("canvas");
   canvas.width = canvasWidth;
@@ -114,7 +113,7 @@ export function mountMacbookVideo(
     decoded.delete(index);
     decoded.set(index, sheet);
     if (!canUseBitmap) return;
-    while (decoded.size > MAX_DECODED_SHEETS) {
+    while (decoded.size > maxDecodedSheets) {
       const oldestKey = decoded.keys().next().value;
       if (oldestKey === undefined || oldestKey === index) break;
       const oldestSheet = decoded.get(oldestKey);
@@ -148,7 +147,7 @@ export function mountMacbookVideo(
         touchDecoded(index, bitmap);
         if (drawnFrame === -1 || Math.floor(targetFrame / perSheet) === index) {
           drawnFrame = -1;
-          schedulePaint();
+          paintFrame();
         }
       })
       .catch(() => {
@@ -222,10 +221,10 @@ export function mountMacbookVideo(
     } else {
       ctx!.drawImage(
         sheet,
-        col * variant.tileWidth + smallCropX,
-        row * variant.tileHeight + smallCropY,
-        canvasWidth,
-        canvasHeight,
+        col * variant.tileWidth,
+        row * variant.tileHeight,
+        variant.tileWidth,
+        variant.tileHeight,
         0,
         0,
         canvasWidth,
@@ -254,8 +253,9 @@ export function mountMacbookVideo(
   }
 
   if (canUseBitmap) {
-    // Fetch compressed WebP sheets into memory (small footprint) and decode
-    // only the active sliding window into ImageBitmaps for bounded GPU RAM.
+    // Pre-fetch compressed WebP sheets and proactively pre-decode the opening
+    // turn window so iOS Safari never decodes mid-swipe.
+    const initialWarmCount = Math.min(maxDecodedSheets - 2, variant.sheetCount);
     for (let i = 0; i < variant.sheetCount; i++) {
       const requestInit: RequestInit & { priority?: string } = {
         signal: abortController?.signal,
@@ -270,7 +270,7 @@ export function mountMacbookVideo(
           if (disposed) return;
           blobs[i] = blob;
           const activeSheet = Math.floor(targetFrame / perSheet);
-          if (Math.abs(i - activeSheet) <= PREFETCH_RADIUS || i === 0) {
+          if (i < initialWarmCount || Math.abs(i - activeSheet) <= PREFETCH_RADIUS) {
             ensureDecoded(i);
           }
         })
@@ -313,11 +313,15 @@ export function mountMacbookVideo(
         lastFrame,
         Math.max(0, Math.round((clamp(progress) + clamp(exitProgress)) * turnFrames)),
       );
-      if (nextFrame !== targetFrame) {
+      if (nextFrame !== targetFrame || drawnFrame === -1) {
         targetFrame = nextFrame;
-        schedulePaint();
-      } else if (drawnFrame === -1) {
-        schedulePaint();
+        // Draw synchronously when called from the scroll controller's rAF tick
+        // to avoid a 1-frame rAF ping-pong stall on iOS Safari.
+        if (canUseBitmap) {
+          paintFrame();
+        } else {
+          schedulePaint();
+        }
       }
     },
     dispose() {

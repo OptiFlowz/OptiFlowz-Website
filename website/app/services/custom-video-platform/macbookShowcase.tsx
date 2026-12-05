@@ -58,6 +58,10 @@ export default function MacbookShowcase({ heroRef, revealAllowed }: Props) {
     let entryRange = 1;
     let holdRange = 0;
     let closeRange = 1;
+    let heroInView = true;
+    let isTouching = false;
+    let keepAliveUntil = 0;
+    let lastViewportWidth = window.innerWidth;
     const readProgress = () => motion.matches ? 0
       : clamp(-hero.getBoundingClientRect().top / entryRange);
     // The turn finishes as the frame pins. Hold the open view briefly before
@@ -81,22 +85,58 @@ export default function MacbookShowcase({ heroRef, revealAllowed }: Props) {
       frame = 0;
       const dt = lastTime ? Math.min((time - lastTime) / 1000, 0.05) : 1 / 60;
       lastTime = time;
-      // One continuous timeline prevents a lingering closing value from
-      // overriding the turn when scrolling quickly back across both phases.
-      // Canvas sprite frames draw synchronously with zero seek latency; keep
-      // smoothing tight on mobile so scrubbing feels immediate and silky smooth.
-      const response = responsiveVideo.matches ? 36 : 14;
+      // On iOS Safari, `scroll` events are throttled during touch drag and
+      // momentum fling, while requestAnimationFrame still ticks at full VSync.
+      // Re-sample scroll geometry directly on every VSync frame while active.
+      if (responsiveVideo.matches && heroInView) {
+        targetPhase = readProgress() + readExitProgress();
+      }
+      // On mobile/Safari, track the finger closely with minimal lag so native
+      // momentum scrolling feels 1:1 and buttery smooth at 60/120fps.
+      const response = responsiveVideo.matches ? 42 : 14;
       phase += (targetPhase - phase) * (1 - Math.exp(-response * dt));
-      if (Math.abs(targetPhase - phase) < 0.0001) phase = targetPhase;
+      if (Math.abs(targetPhase - phase) < 0.0002) phase = targetPhase;
       progressRef.current = clamp(phase);
       exitProgressRef.current = clamp(phase - 1);
       paint();
-      if (phase !== targetPhase) frame = requestAnimationFrame(animate);
-      else lastTime = 0;
+      const keepPolling =
+        responsiveVideo.matches && heroInView && (isTouching || time < keepAliveUntil);
+      if (phase !== targetPhase || keepPolling) {
+        frame = requestAnimationFrame(animate);
+      } else {
+        lastTime = 0;
+      }
+    }
+    function bumpMobileLoop(durationMs = 1400) {
+      if (responsiveVideo.matches && heroInView) {
+        keepAliveUntil = Math.max(keepAliveUntil, performance.now() + durationMs);
+      }
+      if (!frame) frame = requestAnimationFrame(animate);
     }
     function syncScroll() {
       targetPhase = readProgress() + readExitProgress();
-      if (!frame) frame = requestAnimationFrame(animate);
+      bumpMobileLoop(1400);
+    }
+    function onTouchStart() {
+      isTouching = true;
+      bumpMobileLoop(2000);
+    }
+    function onTouchMove() {
+      isTouching = true;
+      bumpMobileLoop(2000);
+    }
+    function onTouchEnd() {
+      isTouching = false;
+      // Keep polling at VSync through iOS inertial momentum deceleration.
+      bumpMobileLoop(1800);
+    }
+    function handleWindowResize() {
+      // Ignore mobile Safari URL-bar height shifts while actively swiping.
+      if (responsiveVideo.matches && isTouching && window.innerWidth === lastViewportWidth) {
+        return;
+      }
+      lastViewportWidth = window.innerWidth;
+      resetProgress();
     }
     function resetProgress() {
       stickyTop = Number.parseFloat(getComputedStyle(sticky!).top) || 0;
@@ -127,19 +167,36 @@ export default function MacbookShowcase({ heroRef, revealAllowed }: Props) {
         syncScroll();
       }
     }
-    const resize = new ResizeObserver(resetProgress);
+    const heroObserver = new IntersectionObserver(([entry]) => {
+      heroInView = entry.isIntersecting;
+      if (heroInView && responsiveVideo.matches) bumpMobileLoop(600);
+    }, { threshold: 0 });
+    heroObserver.observe(hero);
+    const resize = new ResizeObserver(() => {
+      if (responsiveVideo.matches && isTouching) return;
+      resetProgress();
+    });
     resize.observe(hero);
     resize.observe(sticky);
     resize.observe(copy);
     window.addEventListener("scroll", syncScroll, { passive: true });
-    window.addEventListener("resize", resetProgress);
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: true });
+    window.addEventListener("touchend", onTouchEnd, { passive: true });
+    window.addEventListener("touchcancel", onTouchEnd, { passive: true });
+    window.addEventListener("resize", handleWindowResize);
     motion.addEventListener("change", resetProgress);
     resetProgress();
     return () => {
       cancelAnimationFrame(frame);
+      heroObserver.disconnect();
       resize.disconnect();
       window.removeEventListener("scroll", syncScroll);
-      window.removeEventListener("resize", resetProgress);
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("touchend", onTouchEnd);
+      window.removeEventListener("touchcancel", onTouchEnd);
+      window.removeEventListener("resize", handleWindowResize);
       motion.removeEventListener("change", resetProgress);
       hero.style.removeProperty("--macbook-scene-height");
     };

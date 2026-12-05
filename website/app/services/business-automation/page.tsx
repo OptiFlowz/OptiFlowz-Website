@@ -86,8 +86,10 @@ export default function BusinessAutomation() {
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
       />
       <FadeInOnScroll>
-        <h1 className="mainTitlePP">Business Automation</h1>
-        <p>Streamline your workflows and eliminate repetitive tasks with our custom automation solutions.</p>
+        <div className="pp-header">
+          <h1 className="mainTitlePP">Business Automation</h1>
+          <p>Streamline your workflows and eliminate repetitive tasks with our custom automation solutions.</p>
+        </div>
       </FadeInOnScroll>
       <FadeInOnScroll delay={100} threshold={0.01}>
         <ReusableTimelineSection

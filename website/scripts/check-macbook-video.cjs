@@ -77,8 +77,8 @@ test('loads first sheet, draws initial pose, and reports ready immediately', asy
   await h.loadSheet(0);
   h.tick();
   assert.equal(h.draws.length, 1);
-  assert.equal(h.draws[0].sx, 16);
-  assert.equal(h.draws[0].sy, 112);
+  assert.equal(h.draws[0].sx, 0);
+  assert.equal(h.draws[0].sy, 0);
   assert.deepEqual(h.ready, [true]);
 });
 
@@ -92,8 +92,8 @@ test('scrubs directly to target frame across sheets and reverses cleanly', async
   h.tick();
   assert.match(h.draws[1].src, /small-22\.webp$/);
   assert.match(h.draws[2].src, /small-00\.webp$/);
-  assert.equal(h.draws[2].sx, 16);
-  assert.equal(h.draws[2].sy, 112);
+  assert.equal(h.draws[2].sx, 0);
+  assert.equal(h.draws[2].sy, 0);
 });
 
 test('falls back cleanly when all sprite sheets fail to load', () => {

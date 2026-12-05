@@ -97,8 +97,10 @@ export default function WebDesignAndDevelopment() {
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
       />
       <FadeInOnScroll>
-        <h1 className="mainTitlePP">Web design &amp; development</h1>
-        <p>Modern, responsive websites built with cutting-edge technology.</p>
+        <div className="pp-header">
+          <h1 className="mainTitlePP">Web design &amp; development</h1>
+          <p>Modern, responsive websites built with cutting-edge technology.</p>
+        </div>
       </FadeInOnScroll>
       <FadeInOnScroll delay={100} threshold={0.01}>
         <ReusableTimelineSection
