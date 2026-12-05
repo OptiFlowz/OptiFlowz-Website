@@ -1607,7 +1607,9 @@ header .mobileMenuButton.open span:nth-child(3){
 .mobileMenuOverlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, .72);
+  background: rgba(0, 0, 0, .52);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
   opacity: 0;
   pointer-events: none;
   transition: opacity .35s ease;
@@ -1623,7 +1625,10 @@ header .mobileMenuButton.open span:nth-child(3){
 .mobileDrawer {
   position: fixed;
   isolation: isolate;
-  background: var(--background);
+  background: rgba(9, 10, 11, 0.76);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+  backdrop-filter: blur(22px) saturate(135%);
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
   inset: 0 0 0 auto;
   height: 100dvh;
   width: min(480px, 100vw);
@@ -4977,12 +4982,17 @@ main{
     padding: 10px 12px;
   }
   .hero{
-    width: calc(100vw - 40px);
-  }
-  .hero{
+    width: calc(100vw - 56px);
     min-height: 390px;
+    padding: 12px 0 16px;
+  }
+  .hero-content p{
+    font-size: clamp(0.85rem, 3.8vw, 1.05rem);
+    margin-top: 16px;
+    line-height: 1.28;
   }
   .hero-actions{
+    flex-wrap: wrap;
     gap: 10px;
   }
   .hero-actions .button,
