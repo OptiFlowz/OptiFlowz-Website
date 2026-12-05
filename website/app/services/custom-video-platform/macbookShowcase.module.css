@@ -111,15 +111,11 @@
   .deviceFrame {
     inset: 0;
   }
-  .stage canvas {
-    object-fit: contain;
-  }
-  /* The brand is already composited behind the lid in the recorded scene. */
-  .poweredBy { display: none; }
   .showcase:not(.failed) .bottomBar { display: none; }
 }
 
 @media (max-width: 700px) {
+  .poweredBy { width: min(76%, 340px); }
   .bottomBar { gap: 16px; bottom: 16px; }
 }
 

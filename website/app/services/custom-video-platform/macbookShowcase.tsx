@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import Image from "next/image";
 import PlaybackIcon from "../../components/playbackIcon";
 import type { MacbookSceneControls } from "./macbookScene";
-import { mountMacbookVideo } from "./macbookVideo";
 import styles from "./macbookShowcase.module.css";
 
 type Props = {
@@ -46,13 +45,15 @@ export default function MacbookShowcase({ heroRef, revealAllowed }: Props) {
     const copy = hero?.querySelector<HTMLElement>(".video-platform-hero-copy");
     if (!hero || !stage || !sticky || !copy) return;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce), (max-height: 560px)");
-    const responsiveVideo = window.matchMedia("(max-width: 1024px)");
+    const isCompact = window.matchMedia("(max-width: 1024px)");
     let frame = 0;
     let lastTime = 0;
     let targetPhase = 0;
     let phase = progressRef.current + exitProgressRef.current;
     let initialized = false;
     let enteredAtStart = false;
+    let heroDocTop = 0;
+    let copyDocBottom = 0;
     let stickyTop = 96;
     let stickyMargin = 0;
     let entryRange = 1;
@@ -61,87 +62,110 @@ export default function MacbookShowcase({ heroRef, revealAllowed }: Props) {
     let heroInView = true;
     let isTouching = false;
     let keepAliveUntil = 0;
+    let lastScrollY = window.scrollY;
+    let lastScrollChangeAt = 0;
+    let lastBrandOpacity = "";
     let lastViewportWidth = window.innerWidth;
-    const readProgress = () => motion.matches ? 0
-      : clamp(-hero.getBoundingClientRect().top / entryRange);
-    // The turn finishes as the frame pins. Hold the open view briefly before
-    // closing, with the wordmark behind the original open display position.
-    const readExitProgress = () => motion.matches || hasFailed ? 0 : clamp(
-      (stickyTop - copy.getBoundingClientRect().bottom - stickyMargin - holdRange)
-      / closeRange,
-    );
-    function paint() {
+    // Compute progress directly from cached document positions + window.scrollY
+    // so every scroll VSync tick runs with zero layout reads / reflows on iOS Safari.
+    const readPhase = () => {
+      if (motion.matches) return 0;
+      const scrollY = window.scrollY;
+      const heroTop = heroDocTop - scrollY;
+      const copyBottom = copyDocBottom - scrollY;
+      const progress = clamp(-heroTop / entryRange);
+      const exit = hasFailed
+        ? 0
+        : clamp((stickyTop - copyBottom - stickyMargin - holdRange) / closeRange);
+      return progress + exit;
+    };
+    function paint(immediate = false) {
       const reveal = motion.matches ? 1 : ease(progressRef.current);
       const closing = motion.matches || hasFailed ? 0 : exitProgressRef.current;
-      sceneRef.current?.setScrollProgress(reveal, motion.matches ? 0 : ease(exitProgressRef.current));
+      sceneRef.current?.setScrollProgress(
+        reveal,
+        motion.matches ? 0 : ease(exitProgressRef.current),
+        immediate,
+      );
       const brand = poweredByRef.current;
       if (brand) {
         // Its position stays anchored behind the open display inside the frame.
         // Only the lid moves away to uncover it; the mark never slides below it.
-        brand.style.opacity = String(ease((closing - 0.15) / 0.65));
+        const nextOpacity = String(ease((closing - 0.15) / 0.65));
+        if (nextOpacity !== lastBrandOpacity) {
+          lastBrandOpacity = nextOpacity;
+          brand.style.opacity = nextOpacity;
+        }
       }
     }
     function animate(time: number) {
       frame = 0;
       const dt = lastTime ? Math.min((time - lastTime) / 1000, 0.05) : 1 / 60;
       lastTime = time;
-      // On iOS Safari, `scroll` events are throttled during touch drag and
-      // momentum fling, while requestAnimationFrame still ticks at full VSync.
-      // Re-sample scroll geometry directly on every VSync frame while active.
-      if (responsiveVideo.matches && heroInView) {
-        targetPhase = readProgress() + readExitProgress();
+      if (heroInView) {
+        const currentScrollY = window.scrollY;
+        if (currentScrollY !== lastScrollY) {
+          lastScrollY = currentScrollY;
+          lastScrollChangeAt = time;
+        }
+        targetPhase = readPhase();
       }
-      // On mobile/Safari, track the finger closely with minimal lag so native
-      // momentum scrolling feels 1:1 and buttery smooth at 60/120fps.
-      const response = responsiveVideo.matches ? 42 : 14;
+      const response = isCompact.matches ? 18 : 14;
       phase += (targetPhase - phase) * (1 - Math.exp(-response * dt));
       if (Math.abs(targetPhase - phase) < 0.0002) phase = targetPhase;
       progressRef.current = clamp(phase);
       exitProgressRef.current = clamp(phase - 1);
-      paint();
-      const keepPolling =
-        responsiveVideo.matches && heroInView && (isTouching || time < keepAliveUntil);
-      if (phase !== targetPhase || keepPolling) {
+      paint(true);
+      const scrollStillActive =
+        isTouching || time - lastScrollChangeAt < 180 || time < keepAliveUntil;
+      if (phase !== targetPhase || (isCompact.matches && heroInView && scrollStillActive)) {
         frame = requestAnimationFrame(animate);
       } else {
         lastTime = 0;
       }
     }
-    function bumpMobileLoop(durationMs = 1400) {
-      if (responsiveVideo.matches && heroInView) {
+    function bumpMobileLoop(durationMs = 900) {
+      if (isCompact.matches && heroInView) {
         keepAliveUntil = Math.max(keepAliveUntil, performance.now() + durationMs);
       }
       if (!frame) frame = requestAnimationFrame(animate);
     }
     function syncScroll() {
-      targetPhase = readProgress() + readExitProgress();
-      bumpMobileLoop(1400);
+      targetPhase = readPhase();
+      lastScrollY = window.scrollY;
+      lastScrollChangeAt = performance.now();
+      bumpMobileLoop(900);
     }
     function onTouchStart() {
       isTouching = true;
-      bumpMobileLoop(2000);
+      bumpMobileLoop(1200);
     }
     function onTouchMove() {
       isTouching = true;
-      bumpMobileLoop(2000);
+      bumpMobileLoop(1200);
     }
     function onTouchEnd() {
       isTouching = false;
       // Keep polling at VSync through iOS inertial momentum deceleration.
-      bumpMobileLoop(1800);
+      bumpMobileLoop(1200);
     }
     function handleWindowResize() {
       // Ignore mobile Safari URL-bar height shifts while actively swiping.
-      if (responsiveVideo.matches && isTouching && window.innerWidth === lastViewportWidth) {
+      if (isCompact.matches && isTouching && window.innerWidth === lastViewportWidth) {
         return;
       }
       lastViewportWidth = window.innerWidth;
       resetProgress();
     }
     function resetProgress() {
+      const scrollY = window.scrollY;
+      const heroRect = hero!.getBoundingClientRect();
+      const copyRect = copy!.getBoundingClientRect();
+      heroDocTop = heroRect.top + scrollY;
+      copyDocBottom = copyRect.bottom + scrollY;
       stickyTop = Number.parseFloat(getComputedStyle(sticky!).top) || 0;
       stickyMargin = Number.parseFloat(getComputedStyle(sticky!).marginTop) || 0;
-      const frameStart = copy!.getBoundingClientRect().bottom - hero!.getBoundingClientRect().top + stickyMargin;
+      const frameStart = copyRect.bottom - heroRect.top + stickyMargin;
       entryRange = Math.max(1, frameStart - stickyTop);
       holdRange = Math.min(140, window.innerHeight * 0.16, stage!.clientHeight * 0.3);
       closeRange = Math.max(1, Math.min(window.innerHeight * 0.5, stage!.clientHeight * 0.72));
@@ -149,18 +173,18 @@ export default function MacbookShowcase({ heroRef, revealAllowed }: Props) {
       if (hero!.style.getPropertyValue("--macbook-scene-height") !== sceneHeight) {
         hero!.style.setProperty("--macbook-scene-height", sceneHeight);
       }
-      targetPhase = readProgress() + readExitProgress();
+      targetPhase = readPhase();
       if (!initialized) enteredAtStart = targetPhase === 0;
       // The desktop still uses the height-limited camera fit of this exact render.
       // Narrower stages and restored scroll positions need the live camera.
-      setCanPreviewEntry(enteredAtStart && !motion.matches &&
-        (responsiveVideo.matches || stage!.clientWidth / stage!.clientHeight >= 2352 / 1280));
+      setCanPreviewEntry(enteredAtStart && !motion.matches && !isCompact.matches &&
+        stage!.clientWidth / stage!.clientHeight >= 2352 / 1280);
       if (!initialized || motion.matches) {
         phase = targetPhase;
         progressRef.current = clamp(phase);
         exitProgressRef.current = clamp(phase - 1);
         initialized = true;
-        paint();
+        paint(false);
       } else {
         // Mobile browser chrome can emit resize events during a swipe. Update
         // the destination without snapping the displayed pose to it.
@@ -169,11 +193,11 @@ export default function MacbookShowcase({ heroRef, revealAllowed }: Props) {
     }
     const heroObserver = new IntersectionObserver(([entry]) => {
       heroInView = entry.isIntersecting;
-      if (heroInView && responsiveVideo.matches) bumpMobileLoop(600);
+      if (heroInView && isCompact.matches) bumpMobileLoop(400);
     }, { threshold: 0 });
     heroObserver.observe(hero);
     const resize = new ResizeObserver(() => {
-      if (responsiveVideo.matches && isTouching) return;
+      if (isCompact.matches && isTouching) return;
       resetProgress();
     });
     resize.observe(hero);
@@ -209,15 +233,25 @@ export default function MacbookShowcase({ heroRef, revealAllowed }: Props) {
     let disposed = false;
     let inView = false;
     let canPresent = false;
-    let generation = 0;
-    const responsiveVideo = window.matchMedia("(max-width: 1024px)");
-    const smallVideo = window.matchMedia("(width < 500px)");
+    let sceneReady = false;
+    const isCompact = window.matchMedia("(max-width: 1024px)");
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     video.muted = true;
     const syncPlayback = () => {
       if (canPresent && revealAllowedRef.current && inView && !document.hidden && !userPaused.current && (!reducedMotion.matches || userPlayed.current)) {
         void video.play().catch(() => { /* The play button remains available if autoplay is blocked. */ });
       } else video.pause();
+    };
+    const syncVideoSource = () => {
+      // Keep mobile/tablet strictly on the crisp static display poster so WebGL
+      // renders at locked 60/120fps without 4.8 MB video-texture decode overhead.
+      canPresent = !isCompact.matches || !sceneReady;
+      if (canPresent) {
+        loadDemo(video);
+      } else {
+        video.pause();
+      }
+      syncPlayback();
     };
     syncPlaybackRef.current = syncPlayback;
     const onPlay = () => setIsPlaying(true);
@@ -226,57 +260,37 @@ export default function MacbookShowcase({ heroRef, revealAllowed }: Props) {
     video.addEventListener("pause", onPause);
     document.addEventListener("visibilitychange", syncPlayback);
     reducedMotion.addEventListener("change", syncPlayback);
+    isCompact.addEventListener("change", syncVideoSource);
     const playbackObserver = new IntersectionObserver(([entry]) => {
       inView = entry.isIntersecting;
       syncPlayback();
     }, { threshold: 0.05 });
     playbackObserver.observe(stage);
-    function mountPresentation() {
-      const currentGeneration = ++generation;
-      sceneRef.current?.dispose();
-      sceneRef.current = null;
-      canPresent = false;
-      video!.pause();
-      const syncPose = () => {
-        const staticView = window.matchMedia("(prefers-reduced-motion: reduce), (max-height: 560px)").matches;
-        sceneRef.current?.setScrollProgress(staticView ? 1 : ease(progressRef.current), staticView ? 0 : ease(exitProgressRef.current));
-      };
-      const onReady = (ready: boolean) => {
-        if (disposed || currentGeneration !== generation) return;
-        setIsReady(ready);
-        setHasFailed(!ready);
-        canPresent = !responsiveVideo.matches || !ready;
-        if (canPresent) loadDemo(video!);
-        syncPlayback();
-        syncPose();
-      };
-      if (responsiveVideo.matches) {
-        video!.removeAttribute("src");
-        video!.load();
-        sceneRef.current = mountMacbookVideo(stage!, onReady);
-        syncPose();
-        return;
-      }
-      import("./macbookScene")
+    const syncPose = () => {
+      const staticView = window.matchMedia("(prefers-reduced-motion: reduce), (max-height: 560px)").matches;
+      sceneRef.current?.setScrollProgress(
+        staticView ? 1 : ease(progressRef.current),
+        staticView ? 0 : ease(exitProgressRef.current),
+      );
+    };
+    const onReady = (ready: boolean) => {
+      if (disposed) return;
+      sceneReady = ready;
+      setIsReady(ready);
+      setHasFailed(!ready);
+      syncVideoSource();
+      syncPose();
+    };
+    import("./macbookScene")
       .then(({ mountMacbookScene }) => {
-        if (disposed || currentGeneration !== generation) return;
-        sceneRef.current = mountMacbookScene(stage!, video!, onReady);
+        if (disposed) return;
+        sceneRef.current = mountMacbookScene(stage, video, onReady);
         syncPose();
       })
       .catch(() => onReady(false));
-    }
-    function changePresentation() {
-      setIsReady(false);
-      setHasFailed(false);
-      mountPresentation();
-    }
-    mountPresentation();
-    responsiveVideo.addEventListener("change", changePresentation);
-    smallVideo.addEventListener("change", changePresentation);
     return () => {
       disposed = true;
-      responsiveVideo.removeEventListener("change", changePresentation);
-      smallVideo.removeEventListener("change", changePresentation);
+      isCompact.removeEventListener("change", syncVideoSource);
       syncPlaybackRef.current = null;
       playbackObserver.disconnect();
       document.removeEventListener("visibilitychange", syncPlayback);

@@ -7,7 +7,7 @@ import { createMacbookCameraFitter } from "./fitMacbookCamera";
 
 export type MacbookSceneControls = {
   dispose: () => void;
-  setScrollProgress: (progress: number, exitProgress: number) => void;
+  setScrollProgress: (progress: number, exitProgress: number, immediate?: boolean) => void;
 };
 
 // A low product-photography viewpoint keeps the keyboard almost edge-on.
@@ -41,8 +41,13 @@ export function mountMacbookScene(
     onReady(false);
     return { dispose() {}, setScrollProgress() {} };
   }
+  const compactViewport = window.matchMedia("(max-width: 1024px)");
+  const phoneViewport = window.matchMedia("(width < 500px)");
+  const syncPixelRatio = () => {
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, compactViewport.matches ? 1.5 : 1.75));
+  };
   renderer.setClearColor(0x000000, 0);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+  syncPixelRatio();
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1;
@@ -51,12 +56,15 @@ export function mountMacbookScene(
 
   const scene = new THREE.Scene();
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const compactViewport = window.matchMedia("(width < 500px)");
   const camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1.62, 0.1, 1000);
   const cameraTarget = new THREE.Vector3(0, 3.55, -0.75);
   const fitPoints: THREE.Vector3[] = [];
   let scrollProgress = 0;
   let exitProgress = 0;
+  let renderedProgress = -1;
+  let renderedExit = -1;
+  let lastWidth = 0;
+  let lastHeight = 0;
   let cameraDistance = 24;
   let compactDistances: number[] = [];
   let cameraFitter: ReturnType<typeof createMacbookCameraFitter> | undefined;
@@ -106,11 +114,12 @@ export function mountMacbookScene(
       cameraFitter!.findDistance(yaws, horizontalLimit, camera.aspect);
 
     if (compactViewport.matches) {
-      // On phones, move closer as the turn narrows instead of reserving the
-      // widest diagonal for every pose. Keep the lens and closing scale fixed.
+      // On phones and tablets, move closer as the turn narrows instead of reserving
+      // the widest diagonal for every pose. Keep the lens and closing scale fixed.
+      const limit = phoneViewport.matches ? 0.97 : 0.93;
       compactDistances = Array.from({ length: 17 }, (_, step) => {
         const yaw = INITIAL_YAW * (1 - step / 16);
-        return findDistance([yaw - FRAMING_YAW_MARGIN, yaw, yaw + FRAMING_YAW_MARGIN], 0.97);
+        return findDistance([yaw - FRAMING_YAW_MARGIN, yaw, yaw + FRAMING_YAW_MARGIN], limit);
       });
     } else {
       compactDistances = [];
@@ -147,7 +156,7 @@ export function mountMacbookScene(
   let loaded = false;
   let warming = false;
   let warmupGeneration = 0;
-  let visible = false;
+  let visible = true;
   let contextLost = false;
   let frame = 0;
   let videoFrame: number | undefined;
@@ -215,12 +224,18 @@ export function mountMacbookScene(
     }
   }
 
-  function render() {
-    frame = 0;
-    if (disposed || !loaded || warming || !visible || document.hidden || contextLost) return;
+  function drawNow() {
     updateLid();
     updateCamera();
     renderer.render(scene, camera);
+    renderedProgress = scrollProgress;
+    renderedExit = exitProgress;
+  }
+
+  function render() {
+    frame = 0;
+    if (disposed || !loaded || warming || !visible || document.hidden || contextLost) return;
+    drawNow();
     if (!hasVideoFrameCallback && !video.paused) requestRender();
   }
 
@@ -263,15 +278,25 @@ export function mountMacbookScene(
     requestRender();
   }
 
-  function resize() {
+  function resize(force = false) {
     const width = host.clientWidth;
     const height = host.clientHeight;
     if (!width || !height) return;
+    if (!force && width === lastWidth && height === lastHeight) return;
+    lastWidth = width;
+    lastHeight = height;
+    syncPixelRatio();
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     fitCamera();
     renderer.setSize(width, height, false);
+    renderedProgress = -1;
+    renderedExit = -1;
     requestRender();
+  }
+
+  function onViewportChange() {
+    resize(true);
   }
 
   function onMotionChange() {
@@ -293,7 +318,7 @@ export function mountMacbookScene(
     void warmAndReveal().catch(() => { if (!disposed) onReady(false); });
   }
 
-  const resizeObserver = new ResizeObserver(resize);
+  const resizeObserver = new ResizeObserver(() => resize());
   resizeObserver.observe(host);
   const visibilityObserver = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
@@ -303,10 +328,12 @@ export function mountMacbookScene(
   window.addEventListener("resize", syncVisibility);
   document.addEventListener("visibilitychange", syncVisibility);
   reducedMotion.addEventListener("change", onMotionChange);
+  compactViewport.addEventListener("change", onViewportChange);
+  phoneViewport.addEventListener("change", onViewportChange);
   for (const event of ["loadeddata", "play", "pause", "seeked"]) video.addEventListener(event, onVideoChange);
   renderer.domElement.addEventListener("webglcontextlost", onContextLost);
   renderer.domElement.addEventListener("webglcontextrestored", onContextRestored);
-  resize();
+  resize(true);
 
   async function loadModel() {
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -335,7 +362,7 @@ export function mountMacbookScene(
     poster.colorSpace = THREE.SRGBColorSpace;
     poster.flipY = prepared.flipY;
     fitDemoToDisplay(poster);
-    poster.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    poster.anisotropy = Math.min(compactViewport.matches ? 4 : 8, renderer.capabilities.getMaxAnisotropy());
     display = new THREE.MeshBasicMaterial({ map: poster, toneMapped: false });
     materials.add(display);
     screen.material = display;
@@ -410,9 +437,7 @@ export function mountMacbookScene(
       }
       if (!isCurrent()) return;
       // Reveal only the finished real model, already in its current scroll pose.
-      updateLid();
-      updateCamera();
-      renderer.render(scene, camera);
+      drawNow();
       warming = false;
       syncVisibility();
       onReady(true);
@@ -430,10 +455,26 @@ export function mountMacbookScene(
   });
 
   return {
-    setScrollProgress(progress, exit) {
-      scrollProgress = THREE.MathUtils.clamp(progress, 0, 1);
-      exitProgress = THREE.MathUtils.clamp(exit, 0, 1);
-      requestRender();
+    setScrollProgress(progress, exit, immediate = false) {
+      const nextProgress = THREE.MathUtils.clamp(progress, 0, 1);
+      const nextExit = THREE.MathUtils.clamp(exit, 0, 1);
+      scrollProgress = nextProgress;
+      exitProgress = nextExit;
+      if (
+        Math.abs(nextProgress - renderedProgress) < 1e-5 &&
+        Math.abs(nextExit - renderedExit) < 1e-5
+      ) {
+        return;
+      }
+      if (immediate && loaded && !warming && visible && !document.hidden && !contextLost && !disposed) {
+        if (frame) {
+          window.cancelAnimationFrame(frame);
+          frame = 0;
+        }
+        drawNow();
+      } else {
+        requestRender();
+      }
     },
     dispose() {
       disposed = true;
@@ -445,6 +486,8 @@ export function mountMacbookScene(
       window.removeEventListener("resize", syncVisibility);
       document.removeEventListener("visibilitychange", syncVisibility);
       reducedMotion.removeEventListener("change", onMotionChange);
+      compactViewport.removeEventListener("change", onViewportChange);
+      phoneViewport.removeEventListener("change", onViewportChange);
       for (const event of ["loadeddata", "play", "pause", "seeked"]) video.removeEventListener(event, onVideoChange);
       renderer.domElement.removeEventListener("webglcontextlost", onContextLost);
       renderer.domElement.removeEventListener("webglcontextrestored", onContextRestored);

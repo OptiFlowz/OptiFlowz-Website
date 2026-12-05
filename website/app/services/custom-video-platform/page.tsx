@@ -141,10 +141,8 @@ export default function CustomVideoPlatform() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
       />
-      <link rel="preload" as="fetch" href={macbookModelUrl} crossOrigin="anonymous" fetchPriority="high" media="(width > 1024px)" />
-      <link rel="preload" as="image" href="/video-platform/platform-tour-poster.webp" fetchPriority="high" media="(width > 1024px)" />
-      <link rel="preload" as="fetch" href="/video-platform/macbook-frames/small-00.webp" crossOrigin="anonymous" fetchPriority="high" media="(width < 500px)" />
-      <link rel="preload" as="fetch" href="/video-platform/macbook-frames/medium-00.webp" crossOrigin="anonymous" fetchPriority="high" media="(width >= 500px) and (width <= 1024px)" />
+      <link rel="preload" as="fetch" href={macbookModelUrl} crossOrigin="anonymous" fetchPriority="high" />
+      <link rel="preload" as="image" href="/video-platform/platform-tour-poster.webp" fetchPriority="high" />
       <VideoPlatformHero />
       <VideoPlatformFeatures>
         <FadeInOnScroll delay={200} threshold={0.01}>
