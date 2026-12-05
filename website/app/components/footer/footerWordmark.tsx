@@ -225,7 +225,13 @@ export default function FooterWordmark() {
     let glyphSlots: GlyphSlot[] = [];
     const glyphProgress = Array.from({ length: WORDMARK.length }, () => 0);
 
-    const font = () => `700 ${fontSize}px "Gabarito", sans-serif`;
+    const font = () => {
+      const displayFamily =
+        getComputedStyle(document.documentElement)
+          .getPropertyValue("--font-primary")
+          .trim() || "sans-serif";
+      return `700 ${fontSize}px ${displayFamily}`;
+    };
 
     const buildScene = () => {
       if (webglMask) {

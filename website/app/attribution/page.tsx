@@ -78,7 +78,7 @@ export default function Attribution() {
             >
               SIL Open Font License 1.1
             </a>
-            , including <strong>Gabarito</strong>, <strong>Solitreo</strong>, and <strong>Allura</strong>.
+            , including <strong>Instrument Sans</strong> and <strong>Instrument Serif</strong>.
           </p>
         </section>
       </FadeInOnScroll>

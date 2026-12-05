@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Instrument_Sans, Instrument_Serif } from "next/font/google";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/next";
 import Script from "next/script";
@@ -16,6 +17,21 @@ import {
   createOrganizationGraphJsonLd,
   serializeJsonLd,
 } from "@/lib/seo";
+
+const instrumentSans = Instrument_Sans({
+  subsets: ["latin", "latin-ext"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-primary",
+  display: "swap",
+});
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ["latin", "latin-ext"],
+  weight: ["400"],
+  style: ["italic"],
+  variable: "--font-script",
+  display: "swap",
+});
 
 export const viewport: Viewport = {
   themeColor: "#090A0B",
@@ -69,16 +85,10 @@ export default function RootLayout({
   const organizationJsonLd = createOrganizationGraphJsonLd();
 
   return (
-    <html lang="en">
-      <head>
-        <link
-          rel="preload"
-          href="/fonts/gabarito-latin-v9.woff2"
-          as="font"
-          type="font/woff2"
-          crossOrigin="anonymous"
-        />
-      </head>
+    <html
+      lang="en"
+      className={`${instrumentSans.variable} ${instrumentSerif.variable}`}
+    >
       <body className="antialiased">
         <a href="#main-content" className="skip-link visually-hidden">
           Skip to main content

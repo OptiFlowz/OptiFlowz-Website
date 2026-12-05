@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowSVG } from "../constants";
 import HashLink from "./hashLink";
+import JelloWord from "./jelloWord";
 
 const DownArrowSVG = (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -35,7 +36,7 @@ export default function HeroSection() {
           <br />
           Automate Faster.
           <br />
-          Scale with <span className="accentText">OptiFlowz</span>
+          Scale with <JelloWord text="OptiFlowz" className="accentText" isLoaded={isLoaded} />
         </h1>
 
         <p>
