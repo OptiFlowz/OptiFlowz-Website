@@ -5013,6 +5013,29 @@ main{
   .projects-intro, .project-card-wrapper{
     width: calc(100vw - 40px);
   }
+  .project-card-info{
+    width: 100%;
+    max-width: 100%;
+  }
+  .project-tags{
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    box-sizing: border-box;
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
+    padding-inline: calc(50vw - 50%);
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+  .project-tags::-webkit-scrollbar{
+    display: none;
+  }
+  .project-tags .tag{
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
   .footer-navigation{
     grid-template-columns: repeat(2, 1fr);
     row-gap: 42px;
