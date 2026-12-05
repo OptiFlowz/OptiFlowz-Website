@@ -27,7 +27,7 @@ export default function Footer() {
                   className="footer-partner"
                   href="https://www.hostinger.com/?REFERRALCODE=OPTIFLOWZ"
                   target="_blank"
-                  rel="noreferrer sponsored"
+                  rel="noopener noreferrer sponsored"
                   aria-label="Visit Hostinger with the OptiFlowz referral offer"
                 >
                   <Image
@@ -49,7 +49,7 @@ export default function Footer() {
                     key={social.label}
                     href={social.href}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     aria-label={social.label}
                   >
                     <Image src={social.icon} alt="" width={22} height={22} sizes="22px" />
@@ -60,7 +60,7 @@ export default function Footer() {
 
             <div className="footer-navigation">
               <nav aria-label="Explore">
-                <h3>Explore</h3>
+                <h2>Explore</h2>
                 <Link href="/">Home</Link>
                 <Link href="/about-us">About us</Link>
                 <Link href="/blog">Blog</Link>
@@ -68,14 +68,15 @@ export default function Footer() {
               </nav>
 
               <nav aria-label="Services">
-                <h3>Services</h3>
+                <h2>Services</h2>
                 <Link href="/services/custom-video-platform">Video platforms</Link>
                 <Link href="/services/web-design-and-development">Web design</Link>
                 <Link href="/services/business-automation">Automation</Link>
+                <Link href="/contact">Contact us</Link>
               </nav>
 
               <div className="footer-contact">
-                <h3>Start a conversation</h3>
+                <h2>Start a conversation</h2>
                 <Link className="footer-email" href="mailto:office@optiflowz.com">
                   office@optiflowz.com
                 </Link>

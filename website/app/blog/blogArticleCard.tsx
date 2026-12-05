@@ -54,7 +54,7 @@ export default function BlogArticleCard({ article, featured = false }: BlogArtic
         <div className="blog-card-meta">
           <time dateTime={date.dateTime}>{date.label}</time>
         </div>
-        <h2>{article.title}</h2>
+        <h3>{article.title}</h3>
         {article.excerpt && <p>{article.excerpt}</p>}
         <span className="blog-card-category">{article.category}</span>
       </article>

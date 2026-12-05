@@ -32,6 +32,7 @@ export default function BookACallButton() {
 
   return (
     <button
+      type="button"
       className="button white noLineHover max-[520px]:w-full! max-[520px]:justify-center"
       onClick={bookACall}
     >

@@ -2,17 +2,32 @@ import FadeInOnScroll from "@/app/components/fadeInOnScroll";
 import { ArrowSVG } from "@/app/constants";
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
+import HashLink from "@/app/components/hashLink";
 import AboutHero from "./aboutHero";
 import AboutMission from "./aboutMission";
 import ScrollScaleSections from "@/app/components/scrollScaleSections";
 import BlogHighlights from "@/app/components/blogHighlights";
+import {
+  SITE_URL,
+  absoluteUrl,
+  buildPageMetadata,
+  createBreadcrumbJsonLd,
+  serializeJsonLd,
+} from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "About Us",
   description:
     "Meet the OptiFlowz co-founders and learn how we build scalable video platforms, digital products, and business automation systems.",
-};
+  path: "/about-us",
+  image: {
+    url: "/about/pillars/what-we-build.webp",
+    width: 1024,
+    height: 1024,
+    alt: "OptiFlowz custom digital products and engineering team",
+  },
+  keywords: ["OptiFlowz team", "about OptiFlowz", "digital product studio", "video platform engineers"],
+});
 
 const pillars = [
   {
@@ -38,7 +53,7 @@ const pillars = [
     title: "How we show up",
     description:
       "The people you meet stay close to the work. From architecture to the final interface, senior ownership remains part of every release.",
-    link: "/#contactForm",
+    link: "/contact",
     linkLabel: "Start a conversation",
     image: "/about/pillars/how-we-show-up.webp",
   },
@@ -143,12 +158,44 @@ function TeamSocialIcon({ type }: { type: TeamSocial }) {
 }
 
 export default function AboutUs() {
+  const aboutJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "AboutPage",
+    name: "About OptiFlowz",
+    url: absoluteUrl("/about-us"),
+    description:
+      "Meet the OptiFlowz co-founders and learn how we build scalable video platforms, digital products, and business automation systems.",
+    mainEntity: {
+      "@id": `${SITE_URL}/#organization`,
+      member: team.map((member) => ({
+        "@type": "Person",
+        name: member.name,
+        jobTitle: member.role,
+        image: absoluteUrl(member.image),
+        sameAs: member.socials.map((social) => social.href),
+      })),
+    },
+  };
+  const breadcrumbJsonLd = createBreadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "About Us", path: "/about-us" },
+  ]);
+
   return (
-    <main className="pp-main about-page">
+    <main id="main-content" className="pp-main about-page">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(aboutJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
+      />
       <ScrollScaleSections />
       <AboutHero />
 
       <section className="about-pillars-section scroll-scale-section">
+        <h2 className="visually-hidden">How OptiFlowz works</h2>
         <div className="about-pillars-grid">
           {pillars.map((pillar, index) => (
             <FadeInOnScroll
@@ -172,9 +219,9 @@ export default function AboutUs() {
                   <span className="about-eyebrow">{pillar.eyebrow}</span>
                   <h3>{pillar.title}</h3>
                   <p>{pillar.description}</p>
-                  <Link href={pillar.link} className="about-text-link noLineHover">
+                  <HashLink href={pillar.link} className="about-text-link noLineHover">
                     {pillar.linkLabel} {ArrowSVG}
-                  </Link>
+                  </HashLink>
                 </div>
               </article>
             </FadeInOnScroll>
@@ -186,7 +233,7 @@ export default function AboutUs() {
 
       <section className="about-team-section scroll-scale-section">
         <FadeInOnScroll distance={18} initialScale={0.99}>
-          <span className="about-eyebrow">Meet the team</span>
+          <h2 className="about-eyebrow">Meet the team</h2>
         </FadeInOnScroll>
 
         <div className="about-team-grid">

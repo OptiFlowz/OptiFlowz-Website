@@ -16,7 +16,7 @@ export default function BlogHighlights({ className = "" }: BlogHighlightsProps) 
       <FadeInOnScroll distance={18} initialScale={0.99}>
         <div className="about-section-heading">
           <div>
-            <span className="about-eyebrow">From Our Blog</span>
+            <h2 className="about-eyebrow">From Our Blog</h2>
           </div>
           <Link className="about-text-link blog-highlights-link noLineHover" href="/blog">
             View all articles {ArrowSVG}

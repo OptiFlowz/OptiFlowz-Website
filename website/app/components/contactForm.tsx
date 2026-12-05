@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect, useId, useRef } from "react";
 import { createPortal, flushSync } from "react-dom";
 import Image from "next/image";
 import {
@@ -8,23 +8,87 @@ import {
   useGoogleReCaptcha,
 } from "react-google-recaptcha-v3";
 
+type FieldName = "fullName" | "email" | "message";
+
+const FIELD_ERROR_MESSAGES: Record<FieldName, string> = {
+  fullName: "Please enter your full name.",
+  email: "Please enter a valid email address.",
+  message: "Please enter a short message about your project.",
+};
+
 function ContactFormInner() {
   const { executeRecaptcha } = useGoogleReCaptcha();
+  const baseId = useId();
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+  const [announcement, setAnnouncement] = useState("");
   const [windowMode, setWindowMode] = useState<"normal" | "fullscreen" | "collapsed">("normal");
   const [formValues, setFormValues] = useState({
     fullName: "",
     email: "",
     message: "",
   });
+  const [invalidFields, setInvalidFields] = useState<Record<FieldName, boolean>>({
+    fullName: false,
+    email: false,
+    message: false,
+  });
+
   const formRef = useRef<HTMLFormElement>(null);
   const contactCardRef = useRef<HTMLDivElement>(null);
   const shakeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const announceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const modeTransitionCleanupRef = useRef<(() => void) | null>(null);
 
   const isFullscreen = windowMode === "fullscreen";
   const isCollapsed = windowMode === "collapsed";
+
+  const fullNameId = `${baseId}-fullName`;
+  const emailId = `${baseId}-email`;
+  const messageId = `${baseId}-message`;
+  const fullNameErrorId = `${baseId}-fullName-error`;
+  const emailErrorId = `${baseId}-email-error`;
+  const messageErrorId = `${baseId}-message-error`;
+
+  const announceFieldError = useCallback((label: string, message: string) => {
+    if (announceTimeoutRef.current) clearTimeout(announceTimeoutRef.current);
+    setAnnouncement("");
+    // Slight delay lets screen readers announce the newly focused control first.
+    announceTimeoutRef.current = setTimeout(() => {
+      setAnnouncement(`${label}: ${message}`);
+    }, 350);
+  }, []);
+
+  const syncFieldValidity = useCallback(
+    (
+      field: FieldName,
+      el: HTMLInputElement | HTMLTextAreaElement,
+      options: { announce?: boolean; forceCheck?: boolean } = {}
+    ) => {
+      const supportsUserInvalid =
+        typeof CSS !== "undefined" && CSS.supports("selector(:user-invalid)");
+      const isInvalid = options.forceCheck
+        ? !el.validity.valid
+        : supportsUserInvalid
+          ? el.matches(":user-invalid")
+          : !el.validity.valid;
+
+      setInvalidFields((prev) => {
+        if (prev[field] === isInvalid) return prev;
+        return { ...prev, [field]: isInvalid };
+      });
+
+      if (isInvalid && options.announce) {
+        const labelMap: Record<FieldName, string> = {
+          fullName: "Full Name",
+          email: "Email",
+          message: "Message",
+        };
+        announceFieldError(labelMap[field], FIELD_ERROR_MESSAGES[field]);
+      }
+    },
+    [announceFieldError]
+  );
 
   const changeWindowMode = useCallback(
     (nextMode: "normal" | "fullscreen" | "collapsed") => {
@@ -70,7 +134,7 @@ function ContactFormInner() {
         targetWindow.style.transformOrigin = "top left";
         targetWindow.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scaleX}, ${scaleY})`;
         targetWindow.style.borderRadius = sourceRadius;
-          targetWindow.style.opacity = "1";
+        targetWindow.style.opacity = "1";
         void targetWindow.offsetWidth;
 
         let animationFrame = 0;
@@ -140,6 +204,7 @@ function ContactFormInner() {
   useEffect(() => {
     return () => {
       if (shakeTimeoutRef.current) clearTimeout(shakeTimeoutRef.current);
+      if (announceTimeoutRef.current) clearTimeout(announceTimeoutRef.current);
       modeTransitionCleanupRef.current?.();
     };
   }, []);
@@ -159,19 +224,47 @@ function ContactFormInner() {
   };
 
   const handleSubmit = useCallback(
-    async (e: React.SyntheticEvent) => {
+    async (e: React.SyntheticEvent<HTMLFormElement>) => {
       e.preventDefault();
+      const form = formRef.current;
+      if (!form) return;
+
+      const fields: FieldName[] = ["fullName", "email", "message"];
+      let firstInvalidControl: HTMLInputElement | HTMLTextAreaElement | null = null;
+      const nextInvalid: Record<FieldName, boolean> = {
+        fullName: false,
+        email: false,
+        message: false,
+      };
+
+      for (const field of fields) {
+        const control = form.elements.namedItem(field) as
+          | HTMLInputElement
+          | HTMLTextAreaElement
+          | null;
+        if (control && !control.validity.valid) {
+          nextInvalid[field] = true;
+          if (!firstInvalidControl) firstInvalidControl = control;
+        }
+      }
+
+      if (firstInvalidControl) {
+        setInvalidFields(nextInvalid);
+        firstInvalidControl.focus();
+        return;
+      }
+
       setLoading(true);
       setStatus(null);
 
-      if (!executeRecaptcha || !formRef.current) {
+      if (!executeRecaptcha) {
         setStatus("reCAPTCHA not ready.");
         setLoading(false);
         return;
       }
 
       const captchaToken = await executeRecaptcha("contact_form");
-      const formData = new FormData(formRef.current);
+      const formData = new FormData(form);
 
       try {
         const res = await fetch(
@@ -191,6 +284,7 @@ function ContactFormInner() {
         if (res.ok) {
           setStatus("Message sent successfully!");
           setFormValues({ fullName: "", email: "", message: "" });
+          setInvalidFields({ fullName: false, email: false, message: false });
         } else {
           setStatus("Error sending message.");
         }
@@ -212,7 +306,7 @@ function ContactFormInner() {
       aria-label={isFullscreen ? "Contact form" : undefined}
     >
       <div className="contact-left">
-        <h4>Contact us</h4>
+        <h3>Contact us</h3>
         <p>
           Have a project in mind? Fill out the form to share your vision
           with us. We&apos;re here to help bring your ideas to life.
@@ -220,7 +314,7 @@ function ContactFormInner() {
         <div className="contact-logo">
           <Image
             src="/logo.webp"
-            alt="OptiFlowz Logo"
+            alt=""
             className="contact-logo-img"
             width={40}
             height={40}
@@ -231,7 +325,7 @@ function ContactFormInner() {
 
       <div className="contact-right">
         <div className="contact-form-header">
-          <div className="form-dots" aria-label="Contact form window controls">
+          <div className="form-dots" role="group" aria-label="Contact form window controls">
             <button
               type="button"
               className="form-dot window-control window-control-red"
@@ -274,59 +368,130 @@ function ContactFormInner() {
           </div>
         </div>
 
-        <form className="contact-form" onSubmit={handleSubmit} ref={formRef}>
+        <form className="contact-form" onSubmit={handleSubmit} ref={formRef} noValidate>
           <div className="form-group">
-            <label htmlFor="fullName">Full Name*</label>
+            <label htmlFor={fullNameId}>
+              Full Name <span aria-hidden="true">*</span>
+            </label>
             <input
               type="text"
-              id="fullName"
+              id={fullNameId}
               name="fullName"
+              autoComplete="name"
+              enterKeyHint="next"
               placeholder="Enter your full name..."
+              className={invalidFields.fullName ? "user-invalid-fallback" : undefined}
+              aria-invalid={invalidFields.fullName ? "true" : "false"}
+              aria-describedby={invalidFields.fullName ? fullNameErrorId : undefined}
               value={formValues.fullName}
-              onChange={(event) =>
-                setFormValues((values) => ({ ...values, fullName: event.target.value }))
-              }
+              onChange={(event) => {
+                setFormValues((values) => ({ ...values, fullName: event.target.value }));
+                if (invalidFields.fullName) {
+                  syncFieldValidity("fullName", event.currentTarget, { forceCheck: true });
+                }
+              }}
+              onBlur={(event) => {
+                if (event.currentTarget.value.length > 0 || invalidFields.fullName) {
+                  syncFieldValidity("fullName", event.currentTarget, { announce: true });
+                }
+              }}
               required
             />
+            <span id={fullNameErrorId} className="field-error">
+              {FIELD_ERROR_MESSAGES.fullName}
+            </span>
           </div>
 
           <div className="form-group">
-            <label htmlFor="email">Email*</label>
+            <label htmlFor={emailId}>
+              Email <span aria-hidden="true">*</span>
+            </label>
             <input
               type="email"
-              id="email"
+              id={emailId}
               name="email"
+              autoComplete="email"
+              inputMode="email"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="next"
               placeholder="Enter your email..."
+              className={invalidFields.email ? "user-invalid-fallback" : undefined}
+              aria-invalid={invalidFields.email ? "true" : "false"}
+              aria-describedby={invalidFields.email ? emailErrorId : undefined}
               value={formValues.email}
-              onChange={(event) =>
-                setFormValues((values) => ({ ...values, email: event.target.value }))
-              }
+              onChange={(event) => {
+                setFormValues((values) => ({ ...values, email: event.target.value }));
+                if (invalidFields.email) {
+                  syncFieldValidity("email", event.currentTarget, { forceCheck: true });
+                }
+              }}
+              onBlur={(event) => {
+                if (event.currentTarget.value.length > 0 || invalidFields.email) {
+                  syncFieldValidity("email", event.currentTarget, { announce: true });
+                }
+              }}
               required
             />
+            <span id={emailErrorId} className="field-error">
+              {FIELD_ERROR_MESSAGES.email}
+            </span>
           </div>
 
           <div className="form-group">
-            <label htmlFor="message">Message*</label>
+            <label htmlFor={messageId}>
+              Message <span aria-hidden="true">*</span>
+            </label>
             <textarea
-              id="message"
+              id={messageId}
               name="message"
+              enterKeyHint="send"
               placeholder="Enter message..."
               rows={4}
+              className={invalidFields.message ? "user-invalid-fallback" : undefined}
+              aria-invalid={invalidFields.message ? "true" : "false"}
+              aria-describedby={invalidFields.message ? messageErrorId : undefined}
               value={formValues.message}
-              onChange={(event) =>
-                setFormValues((values) => ({ ...values, message: event.target.value }))
-              }
+              onChange={(event) => {
+                setFormValues((values) => ({ ...values, message: event.target.value }));
+                if (invalidFields.message) {
+                  syncFieldValidity("message", event.currentTarget, { forceCheck: true });
+                }
+              }}
+              onBlur={(event) => {
+                if (event.currentTarget.value.length > 0 || invalidFields.message) {
+                  syncFieldValidity("message", event.currentTarget, { announce: true });
+                }
+              }}
               required
             />
+            <span id={messageErrorId} className="field-error">
+              {FIELD_ERROR_MESSAGES.message}
+            </span>
           </div>
 
           <div className="text-[0.7rem]">
-            This site is protected by reCAPTCHA and the Google&nbsp;
-            <a className="link" href="https://policies.google.com/privacy">Privacy Policy</a> and&nbsp;
-            <a className="link" href="https://policies.google.com/terms">Terms of Service</a> apply.
+            This site is protected by reCAPTCHA and the Google{" "}
+            <a className="link" href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">
+              Privacy Policy
+            </a>{" "}
+            and{" "}
+            <a className="link" href="https://policies.google.com/terms" target="_blank" rel="noopener noreferrer">
+              Terms of Service
+            </a>{" "}
+            apply.
           </div>
 
-          {status && <p className="form-status">{status}</p>}
+          <div className="visually-hidden" aria-live="polite">
+            {announcement}
+          </div>
+
+          {status && (
+            <p className="form-status" role="status" aria-live="polite">
+              {status}
+            </p>
+          )}
 
           <button
             type="submit"
@@ -343,6 +508,7 @@ function ContactFormInner() {
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
+              aria-hidden="true"
             >
               <path d="M5 12h14M12 5l7 7-7 7" />
             </svg>

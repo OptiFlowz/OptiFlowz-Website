@@ -136,6 +136,18 @@ export function getShowcaseArticles(): ArticleItem[] {
     );
 }
 
+export function getRelatedArticles(
+    currentId: ArticleItem["id"],
+    category: string,
+    limit = 3,
+): ArticleItem[] {
+    const articles = getSortedArticles().filter((article) => article.id !== currentId);
+    const sameCategory = articles.filter((article) => article.category === category);
+    const otherCategories = articles.filter((article) => article.category !== category);
+
+    return [...sameCategory, ...otherCategories].slice(0, limit);
+}
+
 export async function getArticleData(id: ArticleItem["id"]): Promise<ArticleData> {
     const fullPath = path.join(articlesDirectory, `${id}.md`);
     const fileContents = fs.readFileSync(fullPath, "utf8");

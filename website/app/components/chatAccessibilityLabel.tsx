@@ -19,7 +19,7 @@ export default function ChatAccessibilityLabel() {
     });
 
     observer.observe(document.body, { childList: true, subtree: true });
-    const timeoutId = window.setTimeout(() => observer.disconnect(), 10_000);
+    const timeoutId = window.setTimeout(() => observer.disconnect(), 25_000);
 
     return () => {
       observer.disconnect();

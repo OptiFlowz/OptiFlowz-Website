@@ -6,18 +6,51 @@ import FadeInOnScroll from "@/app/components/fadeInOnScroll";
 import { macbookModelUrl } from "./macbookAsset";
 import VideoPlatformHero from "./videoPlatformHero";
 import VideoPlatformFeatures from "./videoPlatformFeatures";
+import {
+  buildPageMetadata,
+  createBreadcrumbJsonLd,
+  createServiceJsonLd,
+  serializeJsonLd,
+} from "@/lib/seo";
 
-export const metadata: Metadata = {
+const pageDescription =
+  "Launch a branded, scalable custom video platform with AI chapters, multilingual subtitles, analytics, quizzes, and built-in assistant—managed by OptiFlowz.";
+
+export const metadata: Metadata = buildPageMetadata({
   title: "OptiFlowz Video Platform",
-  description: "Features and benefits of the OptiFlowz Video Platform service offered by OptiFlowz",
-};
+  description: pageDescription,
+  path: "/services/custom-video-platform",
+  image: {
+    url: "/video-platform/optiflowz-video-platform-hero.webp",
+    alt: "OptiFlowz custom video platform preview",
+  },
+  keywords: [
+    "custom video platform",
+    "branded video streaming platform",
+    "corporate training video platform",
+    "AI video chapters and subtitles",
+    "OptiFlowz Video Platform",
+  ],
+});
 
-export default function Pricing() {
+export default function CustomVideoPlatform() {
+  const serviceJsonLd = createServiceJsonLd({
+    name: "OptiFlowz Video Platform",
+    serviceType: "Custom Video Streaming & Learning Platform",
+    description: pageDescription,
+    path: "/services/custom-video-platform",
+    image: "/video-platform/optiflowz-video-platform-hero.webp",
+  });
+  const breadcrumbJsonLd = createBreadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "Services", path: "/#services" },
+    { name: "OptiFlowz Video Platform", path: "/services/custom-video-platform" },
+  ]);
 
   const sections: TimelineSectionItem[] = [
     {
       label: "Just hit upload. We'll take it from there",
-      image: { src: "/video-platform/AutomatedBanner.webp", alt: "Playlists with Autoplay" },
+      image: { src: "/video-platform/AutomatedBanner.webp", alt: "Automated video processing and taxonomy" },
       title: "Automated video processing and taxonomy",
       description: [
         "Upload your file and let our AI handle the busy work. It automatically builds out your chapters, captions, and SEO tags, turning a simple video file into a fully organized, accessible training module without you lifting a finger.",
@@ -75,7 +108,7 @@ export default function Pricing() {
       title: "Multilingual subtitles/captions",
       description: [
         "Choose the languages you want, and our AI automatically generates subtitles/captions in those languages. Users choose the subtitle language during playback.",
-        "Accessibility for deaf and hard-ofhearing users, plus support for multinational teams.",
+        "Accessibility for deaf and hard-of-hearing users, plus support for multinational teams.",
       ],
     },
     {
@@ -99,8 +132,19 @@ export default function Pricing() {
   ];
 
   return (
-    <main className="pp-main video-platform-page">
-      <link rel="preload" as="fetch" href={macbookModelUrl} crossOrigin="anonymous" media="(width > 1024px)" />
+    <main id="main-content" className="pp-main video-platform-page">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(serviceJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
+      />
+      <link rel="preload" as="fetch" href={macbookModelUrl} crossOrigin="anonymous" fetchPriority="high" media="(width > 1024px)" />
+      <link rel="preload" as="image" href="/video-platform/platform-tour-poster.webp" fetchPriority="high" media="(width > 1024px)" />
+      <link rel="preload" as="fetch" href="/video-platform/macbook-frames/small-00.webp" crossOrigin="anonymous" fetchPriority="high" media="(width < 500px)" />
+      <link rel="preload" as="fetch" href="/video-platform/macbook-frames/medium-00.webp" crossOrigin="anonymous" fetchPriority="high" media="(width >= 500px) and (width <= 1024px)" />
       <VideoPlatformHero />
       <VideoPlatformFeatures>
         <FadeInOnScroll delay={200} threshold={0.01}>

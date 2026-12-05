@@ -22,6 +22,7 @@ type FadeInOnScrollProps = {
   side?: FadeInSide;
   distance?: number;
   initialScale?: number;
+  immediate?: boolean;
 };
 
 export default function FadeInOnScroll({
@@ -32,19 +33,28 @@ export default function FadeInOnScroll({
   side = "bottom",
   distance = defaultDistance,
   initialScale = defaultScale,
+  immediate = false,
 }: FadeInOnScrollProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(immediate);
   const hiddenTransforms = getHiddenTransforms(distance);
 
   // If the element was ever observed as NOT intersecting,
   // we treat it as "came from scroll later" => no delay.
   const wasEverOutOfViewRef = useRef(false);
-  const didAnimateRef = useRef(false);
+  const didAnimateRef = useRef(immediate);
 
   useEffect(() => {
+    if (immediate) return;
+
     const el = ref.current;
     if (!el) return;
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      didAnimateRef.current = true;
+      const frame = window.requestAnimationFrame(() => setVisible(true));
+      return () => window.cancelAnimationFrame(frame);
+    }
 
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
 
@@ -77,16 +87,22 @@ export default function FadeInOnScroll({
       observer.disconnect();
       if (timeoutId) clearTimeout(timeoutId);
     };
-  }, [threshold, delay]);
+  }, [threshold, delay, immediate]);
 
   return (
     <div
       ref={ref}
-      style={{
-        opacity: visible ? 1 : 0,
-        transform: visible ? "translate(0, 0) scale(1)" : `${hiddenTransforms[side]} scale(${initialScale})`,
-        transition: "opacity 0.7s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1)",
-      }}
+      style={
+        immediate
+          ? undefined
+          : {
+              opacity: visible ? 1 : 0,
+              transform: visible
+                ? "translate(0, 0) scale(1)"
+                : `${hiddenTransforms[side]} scale(${initialScale})`,
+              transition: "opacity 0.7s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1)",
+            }
+      }
       className={`fade-in-section w-full relative ${visible ? "visible" : ""} ${className}`}
     >
       {children}

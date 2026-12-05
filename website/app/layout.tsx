@@ -1,47 +1,63 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/next";
-import { Geist, Geist_Mono } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 import Header from "./components/header/header";
 import Footer from "./components/footer/footer";
 import Background from "./components/background";
-import Script from "next/dist/client/script";
 import ChatAccessibilityLabel from "./components/chatAccessibilityLabel";
+import {
+  DEFAULT_DESCRIPTION,
+  DEFAULT_OG_IMAGE,
+  DEFAULT_TITLE,
+  SITE_NAME,
+  SITE_URL,
+  createOrganizationGraphJsonLd,
+  serializeJsonLd,
+} from "@/lib/seo";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+export const viewport: Viewport = {
+  themeColor: "#090A0B",
+  colorScheme: "dark",
+};
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://optiflowz.com"),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "OptiFlowz | Custom Digital Platforms & Automation",
-    template: "%s | OptiFlowz",
+    default: DEFAULT_TITLE,
+    template: `%s | ${SITE_NAME}`,
   },
-  description:
-    "Custom video platforms, scalable web applications, and business automation systems built for growing organizations.",
-  applicationName: "OptiFlowz",
-  creator: "OptiFlowz",
+  description: DEFAULT_DESCRIPTION,
+  applicationName: SITE_NAME,
+  authors: [{ name: SITE_NAME, url: "/about-us" }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
   openGraph: {
     type: "website",
-    siteName: "OptiFlowz",
-    title: "OptiFlowz | Custom Digital Platforms & Automation",
-    description:
-      "Custom video platforms, scalable web applications, and business automation systems built for growing organizations.",
-    url: "https://optiflowz.com",
+    siteName: SITE_NAME,
+    locale: "en_US",
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    url: SITE_URL,
+    images: [DEFAULT_OG_IMAGE],
   },
   twitter: {
-    card: "summary",
-    title: "OptiFlowz | Custom Digital Platforms & Automation",
-    description:
-      "Custom video platforms, scalable web applications, and business automation systems built for growing organizations.",
+    card: "summary_large_image",
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    images: [DEFAULT_OG_IMAGE],
   },
 };
 
@@ -50,16 +66,34 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const organizationJsonLd = createOrganizationGraphJsonLd();
+
   return (
     <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
+      <head>
+        <link
+          rel="preload"
+          href="/fonts/gabarito-latin-v9.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
+      </head>
+      <body className="antialiased">
+        <a href="#main-content" className="skip-link visually-hidden">
+          Skip to main content
+        </a>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: serializeJsonLd(organizationJsonLd),
+          }}
+        />
         <Header />
         <Background />
         <Script
           src="https://ai-chatbot-platform.fly.dev/widget/index.js"
-          strategy="afterInteractive"
+          strategy="lazyOnload"
           data-agent-name="OptiFlowz AI"
           data-chat-header-title-font-size="1.3rem"
           data-agent-description="Your friendly AI Agent"
@@ -73,7 +107,7 @@ export default function RootLayout({
         <ChatAccessibilityLabel />
         {children}
         <Footer />
-        <Analytics/>
+        <Analytics />
         <SpeedInsights />
       </body>
     </html>

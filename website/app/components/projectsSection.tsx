@@ -210,7 +210,7 @@ export default function ProjectsSection() {
     <section className="projects-section" id="projects" ref={sectionRef}>
       <div className="projects-timeline-layout">
         {/* Timeline */}
-        <div className="tl-track" ref={timelineRef}>
+        <div className="tl-track" ref={timelineRef} aria-hidden="true">
           <div className="tl-dashed-line" />
 
           {/* Scrolling arrow */}
@@ -225,6 +225,7 @@ export default function ProjectsSection() {
               viewBox="0 0 18 18"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
             >
               <path
                 d="M9 2L9 16M9 16L4 11M9 16L14 11"
@@ -298,8 +299,9 @@ export default function ProjectsSection() {
                 <a
                   href="https://videocorner.eaes.eu/"
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="button"
+                  aria-label="Visit website: EAES Video Corner"
                 >
                   Visit website
                   <svg
@@ -311,6 +313,7 @@ export default function ProjectsSection() {
                     strokeWidth="2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
+                    aria-hidden="true"
                   >
                     <path d="M5 12h14M12 5l7 7-7 7" />
                   </svg>
@@ -354,8 +357,9 @@ export default function ProjectsSection() {
                 <a
                   href="https://uehs.org.rs/"
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="button"
+                  aria-label="Visit website: SAES Membership system"
                 >
                   Visit website
                   <svg
@@ -367,6 +371,7 @@ export default function ProjectsSection() {
                     strokeWidth="2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
+                    aria-hidden="true"
                   >
                     <path d="M5 12h14M12 5l7 7-7 7" />
                   </svg>
@@ -407,8 +412,9 @@ export default function ProjectsSection() {
                 <a
                   href="https://secho.org/"
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="button"
+                  aria-label="Visit website: SECHO Website and Membership System"
                 >
                   Visit website
                   <svg
@@ -420,6 +426,7 @@ export default function ProjectsSection() {
                     strokeWidth="2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
+                    aria-hidden="true"
                   >
                     <path d="M5 12h14M12 5l7 7-7 7" />
                   </svg>
@@ -432,7 +439,7 @@ export default function ProjectsSection() {
           <div
             className={`project-card-wrapper relative ${visibleSections.has(4) ? "visible" : ""}`}
           >
-            <span className="opacity-0 pointer-events-none absolute top-[-15vh] max-[800px]:top-[-7vh]" id="contactForm">a</span>
+            <div className="opacity-0 pointer-events-none absolute top-[-15vh] max-[800px]:top-[-7vh]" id="contactForm" aria-hidden="true" />
             <div className="project-label">
               <h3 data-tl-anchor>You could be next...</h3>
             </div>

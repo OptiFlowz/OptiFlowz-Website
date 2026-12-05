@@ -307,7 +307,7 @@ export default function ReusableTimelineSection({
     <div className={`projects-section no-padding-mobile ${className ?? ""}`} ref={sectionRef}>
       <div className="projects-timeline-layout">
         {/* Timeline */}
-        <div className="tl-track" ref={timelineRef}>
+        <div className="tl-track" ref={timelineRef} aria-hidden="true">
           <div className="tl-dashed-line" />
 
           {/* Scrolling arrow */}
@@ -364,7 +364,11 @@ export default function ReusableTimelineSection({
               >
                 {s.label ? (
                   <div className="project-label">
-                    <h3 data-tl-anchor>{s.label}</h3>
+                    {intro ? (
+                      <h3 data-tl-anchor>{s.label}</h3>
+                    ) : (
+                      <h2 data-tl-anchor>{s.label}</h2>
+                    )}
                   </div>
                 ) : (
                   // ako nema label, a ipak želiš anchor za dot:
@@ -388,7 +392,7 @@ export default function ReusableTimelineSection({
 
                     <div className="project-card-info">
                       <div className="project-card-about">
-                        {s.title ? <h4>{s.title}</h4> : null}
+                        {s.title ? (intro ? <h4>{s.title}</h4> : <h3>{s.title}</h3>) : null}
 
                         {Array.isArray(s.description) ? (
                           s.description.map((p, i) => <p key={i}>{p}</p>)
@@ -411,7 +415,7 @@ export default function ReusableTimelineSection({
                         <a
                           href={s.button.href}
                           target={s.button.targetBlank === false ? undefined : "_blank"}
-                          rel={s.button.targetBlank === false ? undefined : "noreferrer"}
+                          rel={s.button.targetBlank === false ? undefined : "noopener noreferrer"}
                           className="button"
                         >
                           {s.button.label} <ExternalLinkIcon />

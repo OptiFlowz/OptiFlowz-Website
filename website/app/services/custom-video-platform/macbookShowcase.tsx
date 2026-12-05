@@ -83,9 +83,9 @@ export default function MacbookShowcase({ heroRef, revealAllowed }: Props) {
       lastTime = time;
       // One continuous timeline prevents a lingering closing value from
       // overriding the turn when scrolling quickly back across both phases.
-      // Video seeking adds decode latency on mobile; keep its smoothing short
-      // and time-based so fast swipes stay responsive at different frame rates.
-      const response = responsiveVideo.matches ? 24 : 12;
+      // Canvas sprite frames draw synchronously with zero seek latency; keep
+      // smoothing tight on mobile so scrubbing feels immediate and silky smooth.
+      const response = responsiveVideo.matches ? 36 : 14;
       phase += (targetPhase - phase) * (1 - Math.exp(-response * dt));
       if (Math.abs(targetPhase - phase) < 0.0001) phase = targetPhase;
       progressRef.current = clamp(phase);

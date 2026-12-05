@@ -4,15 +4,43 @@ import { ArrowSVG } from "../constants";
 import FadeInOnScroll from "@/app/components/fadeInOnScroll";
 import LazyContactForm from "../components/lazyContactForm";
 import BookACallButton from "./bookACallButton";
+import {
+  buildPageMetadata,
+  createBreadcrumbJsonLd,
+  serializeJsonLd,
+} from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "Pricing",
-  description: "Pricing of the services OptiFlowz offers",
-};
+  description:
+    "Explore OptiFlowz pricing for custom video platforms and bespoke web development. Request a tailored monthly or project-based quote.",
+  path: "/pricing",
+  image: {
+    url: "/services/CustomVideoPlatformBanner-v2.webp",
+    width: 1280,
+    height: 720,
+    alt: "OptiFlowz custom video platform and web development pricing",
+  },
+  keywords: [
+    "custom video platform pricing",
+    "web development pricing",
+    "OptiFlowz pricing",
+    "custom software quote",
+  ],
+});
 
 export default function Pricing() {
+  const breadcrumbJsonLd = createBreadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "Pricing", path: "/pricing" },
+  ]);
+
   return (
-    <main className="pp-main pricing-page">
+    <main id="main-content" className="pp-main pricing-page">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
+      />
       <FadeInOnScroll threshold={0} distance={24} initialScale={0.985}>
         <section className="pricing-offer">
           <div className="pricing-section-heading">
@@ -26,10 +54,10 @@ export default function Pricing() {
               <p className="pricing-delivery">Delivery within 5 days of purchase</p>
               <p>Pricing is customized based on your unique requirements. Get in touch today for a bespoke quote.</p>
               <div className="pricing-actions">
-                <Link className="button noLineHover max-[520px]:w-full! max-[520px]:justify-center" href="/#contactForm">
+                <Link className="button noLineHover max-[520px]:w-full! max-[520px]:justify-center" href="/contact">
                   Contact us {ArrowSVG}
                 </Link>
-                <BookACallButton/>
+                <BookACallButton />
               </div>
             </div>
 
@@ -72,12 +100,12 @@ export default function Pricing() {
           <div className="pricing-offer-grid">
             <div className="pricing-primary-card">
               <span className="pricing-eyebrow">CONTACT US FOR A CUSTOM QUOTE</span>
-              <h2>Custom solutions for your specific needs</h2>
+              <h3>Custom solutions for your specific needs</h3>
               <p>Because every business has unique goals, our pricing is project-based. Whether you need a high-converting landing page or a complex enterprise application, we provide a detailed quote after an initial discovery call. This ensures you only pay for the features and complexity your business actually requires.</p>
             </div>
 
             <div className="pricing-included-card">
-              <h2>What&apos;s included?</h2>
+              <h3>What&apos;s included?</h3>
               <ul className="pricing-included-list">
                 <li>Strategic Discovery &amp; Planning</li>
                 <li>Custom UI/UX Design</li>
@@ -90,7 +118,7 @@ export default function Pricing() {
 
           <div className="pricing-resource-card">
             <div>
-              <h2>What do we offer?</h2>
+              <h3>What do we offer?</h3>
               <p>We&apos;re currently fine-tuning our standard packages. In the meantime, you can take a look at the services we offer!</p>
             </div>
             <div className="pricing-actions">

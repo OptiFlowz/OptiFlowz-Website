@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowSVG } from "../constants";
+import HashLink from "./hashLink";
 
 const DownArrowSVG = (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -43,12 +44,12 @@ export default function HeroSection() {
         </p>
 
         <div className="hero-actions">
-          <Link href="#contactForm" className="button">
+          <Link href="/contact" className="button">
             Get in Contact {ArrowSVG}
           </Link>
-          <Link href="#projects" className="button white">
+          <HashLink href="#projects" className="button white">
             Our projects {DownArrowSVG}
-          </Link>
+          </HashLink>
         </div>
       </div>
 
@@ -59,6 +60,7 @@ export default function HeroSection() {
           fill
           sizes="(max-width: 800px) 1px, 900px"
           priority
+          fetchPriority="high"
         />
       </div>
     </section>

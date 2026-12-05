@@ -5,6 +5,7 @@
 ## Main services
 
 - [Custom Video Platforms](https://optiflowz.com/services/custom-video-platform): Branded, scalable streaming and video-learning platforms.
+- [Video Platform Release Notes](https://optiflowz.com/services/custom-video-platform/release-notes): Chronological changelog of platform features, improvements, and releases.
 - [Web Design and Development](https://optiflowz.com/services/web-design-and-development): Modern websites and custom web applications built for performance and growth.
 - [Business Automation](https://optiflowz.com/services/business-automation): Custom workflows, internal tools, integrations, and AI-powered operational systems.
 - [Pricing](https://optiflowz.com/pricing): Service packages and engagement options.
@@ -12,6 +13,7 @@
 ## Company and resources
 
 - [About OptiFlowz](https://optiflowz.com/about-us)
+- [Contact OptiFlowz](https://optiflowz.com/contact)
 - [OptiFlowz Blog](https://optiflowz.com/blog)
 - [Privacy Policy](https://optiflowz.com/privacy-policy)
 - Contact: office@optiflowz.com

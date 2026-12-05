@@ -36,7 +36,7 @@ export function mountMacbookScene(
 ): MacbookSceneControls {
   let renderer: THREE.WebGLRenderer;
   try {
-    renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "low-power" });
+    renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
   } catch {
     onReady(false);
     return { dispose() {}, setScrollProgress() {} };
@@ -373,9 +373,8 @@ export function mountMacbookScene(
     if (!contextLost) await warmAndReveal();
   }
 
-  // Yield between GPU setup phases so loading does not monopolize the first
-  // scroll. Compile both screen variants: VideoTexture uses a different shader
-  // from the poster even though both occupy the same display material.
+  // Compile shaders and upload active textures without blocking the main thread
+  // unnecessarily, then reveal the finished model in its current scroll pose.
   const yieldToBrowser = () => new Promise<void>((resolve) => window.setTimeout(resolve, 0));
 
   async function warmAndReveal() {
@@ -386,26 +385,9 @@ export function mountMacbookScene(
       cancelVideoFrame();
       window.cancelAnimationFrame(frame);
       frame = 0;
-      await yieldToBrowser();
-      if (!isCurrent()) return;
       createEnvironment();
-      await yieldToBrowser();
-      if (!isCurrent()) return;
       await renderer.compileAsync(scene, camera);
       if (!isCurrent() || !display) return;
-      const initialMap = display.map;
-      let videoCompilation: Promise<THREE.Object3D>;
-      try {
-        display.map = videoTexture;
-        display.needsUpdate = true;
-        videoCompilation = renderer.compileAsync(scene, camera);
-      } finally {
-        // Preserve the poster even if context loss interrupts compilation.
-        display.map = initialMap;
-        display.needsUpdate = true;
-      }
-      await videoCompilation;
-      if (!isCurrent()) return;
 
       // Upload only textures used by the prepared model, not superseded materials.
       const activeTextures = new Set<THREE.Texture>();
@@ -420,13 +402,12 @@ export function mountMacbookScene(
       let batchStarted = performance.now();
       for (const texture of activeTextures) {
         renderer.initTexture(texture);
-        if (performance.now() - batchStarted > 6) {
+        if (performance.now() - batchStarted > 8) {
           await yieldToBrowser();
           if (!isCurrent()) return;
           batchStarted = performance.now();
         }
       }
-      await yieldToBrowser();
       if (!isCurrent()) return;
       // Reveal only the finished real model, already in its current scroll pose.
       updateLid();

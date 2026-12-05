@@ -1,20 +1,32 @@
 import FadeInOnScroll from "@/app/components/fadeInOnScroll";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { buildPageMetadata, createBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "Privacy Policy",
-  description: "OptiFlowz - Privacy policy - Effective date: February 2, 2026",
-};
+  description:
+    "Read the OptiFlowz Privacy Policy (effective February 2, 2026) detailing how we collect, use, and protect your personal data under GDPR.",
+  path: "/privacy-policy",
+});
 
 export default function PrivacyPolicy() {
+    const breadcrumbJsonLd = createBreadcrumbJsonLd([
+        { name: "Home", path: "/" },
+        { name: "Privacy Policy", path: "/privacy-policy" },
+    ]);
+
     return(
-        <main className="pp-main">
+        <main id="main-content" className="pp-main">
+            <script
+                type="application/ld+json"
+                dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
+            />
             <FadeInOnScroll>
-                <h1 className="mainTitlePP">
-                    Privacy Policy
+                <div className="pp-header">
+                    <h1 className="mainTitlePP">Privacy Policy</h1>
                     <p className="text-[1rem]">Effective date: February 2, 2026</p>
-                </h1>
+                </div>
             </FadeInOnScroll>
 
             <FadeInOnScroll delay={100}>

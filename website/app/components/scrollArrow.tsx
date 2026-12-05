@@ -11,12 +11,14 @@ export default function ScrollArrow({
   const wrapperRef = useRef<HTMLSpanElement>(null);
   const arrowRef = useRef<HTMLSpanElement>(null);
   const initialProgress = useRef<number | null>(null);
-  const rafRef = useRef<number>(null);
+  const rafRef = useRef<number | null>(null);
 
   useEffect(() => {
     const wrapper = wrapperRef.current;
     const arrow = arrowRef.current;
     if (!wrapper || !arrow) return;
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     const getProgress = () => {
       const rect = wrapper.getBoundingClientRect();
@@ -25,6 +27,13 @@ export default function ScrollArrow({
     };
 
     const update = () => {
+      rafRef.current = null;
+
+      if (reducedMotion.matches) {
+        arrow.style.transform = "translateX(0px)";
+        return;
+      }
+
       const rawProgress = getProgress();
 
       // Capture where progress starts on first frame
@@ -37,10 +46,7 @@ export default function ScrollArrow({
       const progress =
         range > 0
           ? Math.min(
-              Math.max(
-                (rawProgress - initialProgress.current) / range,
-                0
-              ),
+              Math.max((rawProgress - initialProgress.current) / range, 0),
               1
             )
           : 0;
@@ -50,34 +56,27 @@ export default function ScrollArrow({
       const translateX = direction === "left" ? -offset : offset;
 
       arrow.style.transform = `translateX(${translateX}px)`;
-
-      rafRef.current = null;
     };
 
-    let ticking = false;
     const onScroll = () => {
-      if (!ticking) {
+      if (rafRef.current === null) {
         rafRef.current = requestAnimationFrame(update);
-        ticking = true;
-        // Reset ticking after frame
-        setTimeout(() => {
-          ticking = false;
-        }, 0);
       }
     };
 
-    window.addEventListener("scroll", onScroll);
-    // Initial call to set position
+    window.addEventListener("scroll", onScroll, { passive: true });
+    reducedMotion.addEventListener("change", update);
     update();
 
     return () => {
       window.removeEventListener("scroll", onScroll);
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      reducedMotion.removeEventListener("change", update);
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     };
   }, [direction]);
 
   return (
-    <span className="line-wrapper" ref={wrapperRef}>
+    <span className="line-wrapper" ref={wrapperRef} aria-hidden="true">
       <span className="line"></span>
       <span className="arrow" ref={arrowRef}>
         {ArrowSVG}

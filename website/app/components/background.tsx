@@ -1,40 +1,74 @@
-"use client"
+"use client";
+
 import { useEffect, useRef } from "react";
 
 export default function Background() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
-    const v = videoRef.current;
-    if (!v) return;
+    const video = videoRef.current;
+    if (!video) return;
 
-    v.muted = true;
-    v.playsInline = true;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-    v.setAttribute("playsinline", "");
-    v.setAttribute("webkit-playsinline", "");
+    video.muted = true;
+    video.playsInline = true;
+    video.setAttribute("playsinline", "");
+    video.setAttribute("webkit-playsinline", "");
 
-    const play = () => v.play().catch(() => {});
-    play();
+    const syncPlayback = () => {
+      if (reducedMotion.matches) {
+        video.pause();
+        return;
+      }
 
-    window.addEventListener("touchstart", play, { once: true, passive: true });
-    return () => window.removeEventListener("touchstart", play);
+      if (!video.getAttribute("src")) {
+        video.setAttribute("src", "/homeBg.mp4");
+        video.load();
+      }
+      video.play().catch(() => {});
+    };
+
+    const startPlayback = () => {
+      if (reducedMotion.matches) return;
+      syncPlayback();
+    };
+
+    let idleHandle: number | null = null;
+    let timerHandle: ReturnType<typeof setTimeout> | null = null;
+
+    if ("requestIdleCallback" in window) {
+      idleHandle = window.requestIdleCallback(startPlayback, { timeout: 500 });
+    } else {
+      timerHandle = setTimeout(startPlayback, 150);
+    }
+
+    const onTouchStart = () => startPlayback();
+    window.addEventListener("touchstart", onTouchStart, { once: true, passive: true });
+    reducedMotion.addEventListener("change", syncPlayback);
+
+    return () => {
+      if (idleHandle !== null && "cancelIdleCallback" in window) {
+        window.cancelIdleCallback(idleHandle);
+      }
+      if (timerHandle !== null) clearTimeout(timerHandle);
+      window.removeEventListener("touchstart", onTouchStart);
+      reducedMotion.removeEventListener("change", syncPlayback);
+    };
   }, []);
 
   return (
-    <div className="background">
+    <div className="background" aria-hidden="true">
       <span className="topShadow" />
       <video
         ref={videoRef}
-        src="/homeBg.mp4"
         muted
-        autoPlay
         loop
         playsInline
         controls={false}
         disablePictureInPicture
         disableRemotePlayback
-        preload="auto"
+        preload="none"
         aria-hidden="true"
         tabIndex={-1}
       />

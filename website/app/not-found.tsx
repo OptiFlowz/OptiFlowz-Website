@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export default function NotFound() {
   return (
-    <main className="not-found-main">
+    <main id="main-content" className="not-found-main">
       <section className="not-found-stage">
         <div className="not-found-watermark" aria-hidden="true">404</div>
 

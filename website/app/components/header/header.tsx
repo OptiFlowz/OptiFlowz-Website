@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { ArrowSVG } from "@/app/constants";
 import MobileMenuButton from "./mobileButton";
@@ -40,6 +40,7 @@ export default function Header() {
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const servicesRef = useRef<HTMLDivElement | null>(null);
+  const servicesToggleRef = useRef<HTMLButtonElement | null>(null);
   const servicesCloseTimeoutRef = useRef<number | null>(null);
 
   const closeMenu = useCallback(() => {
@@ -77,8 +78,6 @@ export default function Header() {
 
   const toggleMenu = () => setMenuOpen((v) => !v);
 
-  const router = useRouter();
-
   useEffect(() => {
     const updateHeader = () => setIsScrolled(window.scrollY > 36);
 
@@ -86,16 +85,6 @@ export default function Header() {
     window.addEventListener("scroll", updateHeader, { passive: true });
     return () => window.removeEventListener("scroll", updateHeader);
   }, []);
-
-  const scrollToContact = (e?: React.MouseEvent) => {
-    e?.preventDefault();
-    closeMenu();
-
-    if (pathname !== "/")
-      router.push("/#contactForm");
-    else
-      document.getElementById("contactForm")?.scrollIntoView({ behavior: "smooth" });
-  };
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -149,8 +138,19 @@ export default function Header() {
       }
     };
 
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setServicesOpen(false);
+        servicesToggleRef.current?.focus();
+      }
+    };
+
     document.addEventListener("mousedown", onMouseDown);
-    return () => document.removeEventListener("mousedown", onMouseDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onMouseDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
   }, [servicesOpen]);
 
   useEffect(() => {
@@ -170,7 +170,7 @@ export default function Header() {
           <Image
             className="headerLogo"
             src="/logo.webp"
-            alt="Logo"
+            alt=""
             width={48}
             height={48}
             priority
@@ -180,8 +180,12 @@ export default function Header() {
           </span>
         </Link>
 
-        <nav>
-          <Link href="/" className={pathname === "/" ? "active" : ""}>
+        <nav aria-label="Primary">
+          <Link
+            href="/"
+            className={pathname === "/" ? "active" : ""}
+            aria-current={pathname === "/" ? "page" : undefined}
+          >
             Home
           </Link>
 
@@ -192,25 +196,28 @@ export default function Header() {
             onMouseLeave={scheduleServicesClose}
           >
             <button
+              ref={servicesToggleRef}
               type="button"
               className={`navDropdownToggle ${isServicesActive ? "active" : ""}`}
               aria-expanded={servicesOpen}
               aria-haspopup="menu"
+              aria-controls="desktop-services-menu"
               onClick={() => {
                 clearServicesCloseTimeout();
-                setServicesOpen(true);
+                setServicesOpen((open) => !open);
               }}
             >
               Services
               <span className="dropdownChevron" aria-hidden="true"></span>
             </button>
 
-            <div className="navDropdownMenu" role="menu" aria-label="Services menu">
+            <div id="desktop-services-menu" className="navDropdownMenu" role="menu" aria-label="Services">
               {serviceLinks.map((service) => (
                 <Link
                   key={service.href}
                   href={service.href}
                   className={pathname === service.href ? "active" : ""}
+                  aria-current={pathname === service.href ? "page" : undefined}
                   role="menuitem"
                   onClick={() => setServicesOpen(false)}
                 >
@@ -231,19 +238,28 @@ export default function Header() {
             </div>
           </div>
 
-          <Link href="/about-us" className={pathname === "/about-us" ? "active" : ""}>
+          <Link
+            href="/about-us"
+            className={pathname === "/about-us" ? "active" : ""}
+            aria-current={pathname === "/about-us" ? "page" : undefined}
+          >
             About Us
           </Link>
 
-          <Link href="/blog" className={pathname === "/blog" ? "active" : ""}>
+          <Link
+            href="/blog"
+            className={pathname === "/blog" ? "active" : ""}
+            aria-current={pathname === "/blog" ? "page" : undefined}
+          >
             Blog
           </Link>
         </nav>
 
         <Link
-          href="/#contactForm"
+          href="/contact"
           className="button desktopContactButton"
-          onClick={scrollToContact}
+          aria-current={pathname === "/contact" ? "page" : undefined}
+          onClick={closeMenu}
         >
           <span className="-mr-0.75! inline max-[950px]:hidden">Get In</span>Contact{ArrowSVG}
         </Link>
@@ -287,7 +303,7 @@ export default function Header() {
             </button>
           </div>
 
-          <nav className="mobileLinks" aria-label="Mobile navigation">
+          <nav className="mobileLinks" aria-label="Mobile">
             <Link href="/" className={pathname === "/" ? "active" : ""} aria-current={pathname === "/" ? "page" : undefined} onClick={closeMenu}>
               <span className="mobileNavLabel">Home</span>
             </Link>
@@ -350,9 +366,10 @@ export default function Header() {
             </Link>
 
             <Link
-              href="/#contactForm"
-              className="contactLink"
-              onClick={scrollToContact}
+              href="/contact"
+              className={`contactLink ${pathname === "/contact" ? "active" : ""}`}
+              aria-current={pathname === "/contact" ? "page" : undefined}
+              onClick={closeMenu}
             >
               <span className="mobileNavLabel">Contact</span>
             </Link>
@@ -362,7 +379,7 @@ export default function Header() {
             <a className="mobileDrawerEmail" href="mailto:office@optiflowz.com">office@optiflowz.com</a>
             <div className="mobileDrawerSocials" aria-label="OptiFlowz social profiles">
               {socialLinks.map(social => (
-                <a key={social.label} href={social.href} target="_blank" rel="noreferrer" aria-label={social.label}>
+                <a key={social.label} href={social.href} target="_blank" rel="noopener noreferrer" aria-label={social.label}>
                   <Image src={social.icon} alt="" width={22} height={22} />
                 </a>
               ))}
