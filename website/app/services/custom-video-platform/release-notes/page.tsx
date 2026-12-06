@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "../../../styles/release-notes.css";
 import FadeInOnScroll from "@/app/components/fadeInOnScroll";
 import ReleaseNotesTimeline from "./releaseNotesTimeline";
 import {

@@ -6,6 +6,7 @@ import FadeInOnScroll from "@/app/components/fadeInOnScroll";
 import { macbookModelUrl } from "./macbookAsset";
 import VideoPlatformHero from "./videoPlatformHero";
 import VideoPlatformFeatures from "./videoPlatformFeatures";
+import "../../styles/video-platform.css";
 import {
   buildPageMetadata,
   createBreadcrumbJsonLd,

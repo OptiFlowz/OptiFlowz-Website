@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import TrackedLink from "@/app/components/trackedLink";
 import ReusableTimelineSection, { TimelineSectionItem } from "@/app/components/reusableTimeLineSection";
 import { ArrowSVG } from "../../constants";
 import FadeInOnScroll from "@/app/components/fadeInOnScroll";
@@ -102,9 +102,14 @@ export default function BusinessAutomation() {
           <h2 className="smallTitle">Business Automation Pricing</h2>
           <p>Pricing for our business automation services isn&apos;t currently available. Contact us to get a custom quote.</p>
           <div className="flex gap-4">
-            <Link className="button noLineHover" href="/contact">
+            <TrackedLink
+              className="button noLineHover"
+              href="/contact"
+              eventName="contact_cta_click"
+              eventProps={{ source: "business_automation_pricing" }}
+            >
               Contact Us{ArrowSVG}
-            </Link>
+            </TrackedLink>
           </div>
         </section>
       </FadeInOnScroll>

@@ -1,3 +1,9 @@
+export type ArticleHeading = {
+    id: string,
+    text: string,
+    level: 2 | 3
+}
+
 export type ArticleItem = {
     id: string,
     title: string,
@@ -7,11 +13,13 @@ export type ArticleItem = {
     bannerPoster?: string,
     excerpt?: string,
     seoTitle?: string,
-    seoDescription?: string
+    seoDescription?: string,
+    readingMinutes: number
 }
 
 export type ArticleData = ArticleItem & {
     displayDate: string,
     cover: { src: string, alt: string },
-    contentHtml: string
+    contentHtml: string,
+    headings: ArticleHeading[]
 }

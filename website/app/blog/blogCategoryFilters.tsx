@@ -6,11 +6,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 type BlogCategoryFiltersProps = {
   categories: string[];
   selectedCategory?: string;
+  onSelectCategory?: (category?: string) => void;
 };
 
 export default function BlogCategoryFilters({
   categories,
   selectedCategory,
+  onSelectCategory,
 }: BlogCategoryFiltersProps) {
   const shellRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLElement>(null);
@@ -82,6 +84,12 @@ export default function BlogCategoryFilters({
           href="/blog#blog-categories"
           className={!selectedCategory ? "is-active" : ""}
           aria-current={!selectedCategory ? "page" : undefined}
+          onClick={(event) => {
+            if (!onSelectCategory) return;
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            onSelectCategory(undefined);
+          }}
         >
           All
         </Link>
@@ -91,6 +99,12 @@ export default function BlogCategoryFilters({
             href={{ pathname: "/blog", query: { category }, hash: "blog-categories" }}
             className={selectedCategory === category ? "is-active" : ""}
             aria-current={selectedCategory === category ? "page" : undefined}
+            onClick={(event) => {
+              if (!onSelectCategory) return;
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              event.preventDefault();
+              onSelectCategory(category);
+            }}
           >
             {category}
           </Link>

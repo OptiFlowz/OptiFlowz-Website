@@ -7,6 +7,7 @@ import AboutHero from "./aboutHero";
 import AboutMission from "./aboutMission";
 import ScrollScaleSections from "@/app/components/scrollScaleSections";
 import BlogHighlights from "@/app/components/blogHighlights";
+import "../styles/about.css";
 import {
   SITE_URL,
   absoluteUrl,

@@ -7,6 +7,8 @@ import {
   GoogleReCaptchaProvider,
   useGoogleReCaptcha,
 } from "react-google-recaptcha-v3";
+import { trackConversion } from "@/lib/analytics";
+import "../styles/contact-card.css";
 
 type FieldName = "fullName" | "email" | "message";
 
@@ -487,6 +489,9 @@ function ContactFormInner() {
         );
 
         if (res.ok) {
+          trackConversion("contact_form_submit", {
+            page: typeof window !== "undefined" ? window.location.pathname : "/contact",
+          });
           setStatus("Message sent successfully!");
           setFormValues({ fullName: "", email: "", message: "" });
           setInvalidFields({ fullName: false, email: false, message: false });

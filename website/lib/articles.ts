@@ -1,5 +1,5 @@
 import { parseArticleBody } from "./articleBody.mjs";
-import { ArticleData, ArticleItem } from "@/types";
+import { ArticleData, ArticleHeading, ArticleItem } from "@/types";
 import fs from "fs";
 import matter from "gray-matter";
 import path from "path";
@@ -59,6 +59,59 @@ function createArticleExcerpt(content: string): string {
     return `${shortenedExcerpt}…`;
 }
 
+function estimateReadingMinutes(markdownContent: string): number {
+    const plain = cleanMarkdownExcerpt(markdownContent);
+    const words = plain ? plain.split(" ").length : 0;
+    return Math.max(1, Math.round(words / 200));
+}
+
+function decodeHtmlEntities(value: string): string {
+    return value
+        .replace(/&amp;/g, "&")
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;|&apos;/g, "'")
+        .replace(/&#x27;/g, "'");
+}
+
+function slugifyHeading(text: string): string {
+    return text
+        .toLowerCase()
+        .replace(/[^a-z0-9\s-]/g, "")
+        .trim()
+        .replace(/\s+/g, "-")
+        .replace(/-+/g, "-") || "section";
+}
+
+function addHeadingAnchors(rawHtml: string): { html: string; headings: ArticleHeading[] } {
+    const headings: ArticleHeading[] = [];
+    const seen = new Map<string, number>();
+
+    const htmlWithIds = rawHtml.replace(
+        /<h([23])([^>]*)>([\s\S]*?)<\/h\1>/gi,
+        (match, levelStr: string, attrs: string, inner: string) => {
+            const plainText = decodeHtmlEntities(inner.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
+            if (!plainText) return match;
+
+            const baseSlug = slugifyHeading(plainText);
+            const count = seen.get(baseSlug) ?? 0;
+            seen.set(baseSlug, count + 1);
+            const id = count === 0 ? baseSlug : `${baseSlug}-${count + 1}`;
+            const level = Number(levelStr) === 3 ? 3 : 2;
+
+            headings.push({ id, text: plainText, level });
+
+            if (/\bid\s*=/.test(attrs)) {
+                return `<h${level}${attrs}>${inner}</h${level}>`;
+            }
+            return `<h${level}${attrs} id="${id}">${inner}</h${level}>`;
+        },
+    );
+
+    return { html: htmlWithIds, headings };
+}
+
 function parseArticleDate(date: string): number {
     const [day, month, year] = date.split("-").map(Number);
 
@@ -82,6 +135,7 @@ function getSortedArticles(): ArticleItem[] {
             id,
             ...matterResult.data,
             excerpt: matterResult.data.excerpt ?? createArticleExcerpt(matterResult.content),
+            readingMinutes: estimateReadingMinutes(matterResult.content),
         } as ArticleItem;
     });
 
@@ -156,12 +210,16 @@ export async function getArticleData(id: ArticleItem["id"]): Promise<ArticleData
     const markdown = remark().use(html);
     const { document, displayDate, cover } = parseArticleBody(matterResult.content, articleMetadata);
 
+    const { html: contentHtml, headings } = addHeadingAnchors(markdown.stringify(document));
+
     return {
         id,
         ...articleMetadata,
         excerpt: articleMetadata.excerpt ?? createArticleExcerpt(matterResult.content),
+        readingMinutes: estimateReadingMinutes(matterResult.content),
         displayDate,
         cover,
-        contentHtml: markdown.stringify(document),
+        contentHtml,
+        headings,
     };
 }

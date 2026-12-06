@@ -7,6 +7,7 @@ import Link from "next/link";
 import { ArrowSVG } from "@/app/constants";
 import MobileMenuButton from "./mobileButton";
 import { socialLinks } from "@/lib/socialLinks";
+import { trackConversion } from "@/lib/analytics";
 
 const serviceLinks = [
   {
@@ -259,7 +260,13 @@ export default function Header() {
           href="/contact"
           className="button desktopContactButton"
           aria-current={pathname === "/contact" ? "page" : undefined}
-          onClick={closeMenu}
+          onClick={() => {
+            trackConversion("contact_cta_click", {
+              source: "header_desktop",
+              from: pathname,
+            });
+            closeMenu();
+          }}
         >
           <span className="-mr-0.75! inline max-[950px]:hidden">Get In</span>Contact{ArrowSVG}
         </Link>
@@ -369,7 +376,13 @@ export default function Header() {
               href="/contact"
               className={`contactLink ${pathname === "/contact" ? "active" : ""}`}
               aria-current={pathname === "/contact" ? "page" : undefined}
-              onClick={closeMenu}
+              onClick={() => {
+                trackConversion("contact_cta_click", {
+                  source: "header_mobile",
+                  from: pathname,
+                });
+                closeMenu();
+              }}
             >
               <span className="mobileNavLabel">Contact</span>
             </Link>

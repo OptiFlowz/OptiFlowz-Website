@@ -3,6 +3,7 @@ import { ArrowSVG } from "@/app/constants";
 import { getShowcaseArticles } from "@/lib/articles";
 import Link from "next/link";
 import FadeInOnScroll from "./fadeInOnScroll";
+import "../styles/blog.css";
 
 type BlogHighlightsProps = {
   className?: string;

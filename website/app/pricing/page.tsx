@@ -4,6 +4,8 @@ import { ArrowSVG } from "../constants";
 import FadeInOnScroll from "@/app/components/fadeInOnScroll";
 import LazyContactForm from "../components/lazyContactForm";
 import BookACallButton from "./bookACallButton";
+import TrackedLink from "../components/trackedLink";
+import "../styles/pricing.css";
 import {
   buildPageMetadata,
   createBreadcrumbJsonLd,
@@ -54,9 +56,14 @@ export default function Pricing() {
               <p className="pricing-delivery">Delivery within 5 days of purchase</p>
               <p>Pricing is customized based on your unique requirements. Get in touch today for a bespoke quote.</p>
               <div className="pricing-actions">
-                <Link className="button noLineHover max-[520px]:w-full! max-[520px]:justify-center" href="/contact">
+                <TrackedLink
+                  className="button noLineHover max-[520px]:w-full! max-[520px]:justify-center"
+                  href="/contact"
+                  eventName="contact_cta_click"
+                  eventProps={{ source: "pricing_video_platform" }}
+                >
                   Contact us {ArrowSVG}
-                </Link>
+                </TrackedLink>
                 <BookACallButton />
               </div>
             </div>

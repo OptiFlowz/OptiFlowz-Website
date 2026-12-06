@@ -3,7 +3,7 @@ import { parseArticleBody } from "../../lib/articleBody.mjs";
 
 export const model = "onnx-community/Kokoro-82M-v1.0-ONNX";
 export const voice = "af_heart";
-export const bitrate = 64;
+export const bitrate = 40;
 
 function plainText(node) {
     if (node.type === "text" || node.type === "inlineCode") return node.value;

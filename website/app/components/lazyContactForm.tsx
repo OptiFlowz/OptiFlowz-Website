@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
+import "../styles/contact-card.css";
 
 const ContactForm = dynamic(() => import("./contactForm"), {
   ssr: false,

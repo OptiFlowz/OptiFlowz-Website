@@ -10,6 +10,8 @@ import Image from "next/image";
 import Link from "next/link";
 import ArticleListener from "./articleListener";
 import ArticleReadingProgress from "./articleReadingProgress";
+import ArticleShareBar from "./articleShareBar";
+import "../styles/blog.css";
 import articleAudio from "@/lib/articleAudio.json";
 import { notFound } from "next/navigation";
 import FadeInOnScroll from "../components/fadeInOnScroll";
@@ -181,33 +183,54 @@ export default async function Article({ params }: Props) {
           __html: serializeJsonLd(breadcrumbJsonLd),
         }}
       />
-      <FadeInOnScroll threshold={0} className="flex flex-col items-center">
-        <article className="w-full">
-          <h1>{articleData.title}</h1>
-          <div className="article-meta">
-            <Link href={categoryHref} className="article-category">
-              Category: {articleData.category}
-            </Link>
-            <time dateTime={publishedTime}>{articleData.displayDate}</time>
-          </div>
-          <Image
-            className="article-cover"
-            src={articleData.cover.src}
-            alt={articleData.cover.alt || articleData.title}
-            width={1200}
-            height={675}
-            sizes="(max-width: 820px) calc(100vw - 40px), 800px"
-            unoptimized={isAnimatedCover}
-            priority
-            fetchPriority="high"
-          />
-          {recording && <ArticleListener key={recording.src} {...recording} />}
-          <div
-            id="article-body"
-            className="article-body"
-            dangerouslySetInnerHTML={{ __html: articleData.contentHtml }}
-          />
-        </article>
+      <FadeInOnScroll threshold={0} className="article-layout-wrap">
+        <div className="article-layout">
+          <article className="w-full">
+            <h1>{articleData.title}</h1>
+            <div className="article-meta-row">
+              <div className="article-meta">
+                <Link href={categoryHref} className="article-category">
+                  Category: {articleData.category}
+                </Link>
+                <div className="article-meta-details">
+                  <time dateTime={publishedTime}>{articleData.displayDate}</time>
+                  <span className="article-meta-dot" aria-hidden="true">·</span>
+                  <span>{articleData.readingMinutes} min read</span>
+                </div>
+              </div>
+              <ArticleShareBar
+                title={articleData.title}
+                url={articleUrl}
+                slug={articleData.id}
+              />
+            </div>
+            <Image
+              className="article-cover"
+              src={articleData.cover.src}
+              alt={articleData.cover.alt || articleData.title}
+              width={1200}
+              height={675}
+              sizes="(max-width: 820px) calc(100vw - 40px), 800px"
+              unoptimized={isAnimatedCover}
+              priority
+              fetchPriority="high"
+            />
+            {recording && (
+              <ArticleListener
+                key={recording.src}
+                {...recording}
+                title={articleData.title}
+                category={articleData.category}
+                artwork={articleData.bannerPoster ?? articleData.banner}
+              />
+            )}
+            <div
+              id="article-body"
+              className="article-body"
+              dangerouslySetInnerHTML={{ __html: articleData.contentHtml }}
+            />
+          </article>
+        </div>
       </FadeInOnScroll>
 
       {relatedArticles.length > 0 ? (

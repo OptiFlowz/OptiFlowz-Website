@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { ArrowSVG } from "../constants";
 import HashLink from "./hashLink";
 import JelloWord from "./jelloWord";
+import { trackConversion } from "@/lib/analytics";
 
 const DownArrowSVG = (
   <svg className="arrow-down" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -45,7 +46,11 @@ export default function HeroSection() {
         </p>
 
         <div className="hero-actions">
-          <Link href="/contact" className="button">
+          <Link
+            href="/contact"
+            className="button"
+            onClick={() => trackConversion("contact_cta_click", { source: "home_hero" })}
+          >
             Get in Contact {ArrowSVG}
           </Link>
           <HashLink href="#projects" className="button white">

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowSVG } from "@/app/constants";
 import MacbookShowcase from "./macbookShowcase";
+import { trackConversion } from "@/lib/analytics";
 
 export default function VideoPlatformHero() {
   const heroRef = useRef<HTMLElement>(null);
@@ -52,6 +53,7 @@ export default function VideoPlatformHero() {
             href="https://videoplatform.optiflowz.com/"
             target="_blank"
             rel="noreferrer"
+            onClick={() => trackConversion("try_platform_click", { source: "video_platform_hero" })}
           >
             Try the platform{ArrowSVG}
           </Link>

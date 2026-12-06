@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowSVG } from "../constants";
+import { trackConversion } from "@/lib/analytics";
 
 declare global {
   interface Window {
@@ -10,6 +11,7 @@ declare global {
 
 export default function BookACallButton() {
   function bookACall() {
+    trackConversion("book_call_click", { source: "pricing" });
     const message = "I'd like to schedule a call";
 
     const openButton = document.getElementById("optiflowz-chat-open");

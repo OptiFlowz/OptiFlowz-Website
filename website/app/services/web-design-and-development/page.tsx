@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import TrackedLink from "@/app/components/trackedLink";
 import ReusableTimelineSection, { TimelineSectionItem } from "@/app/components/reusableTimeLineSection";
 import { ArrowSVG } from "../../constants";
 import FadeInOnScroll from "@/app/components/fadeInOnScroll";
@@ -113,9 +113,14 @@ export default function WebDesignAndDevelopment() {
           <h2 className="smallTitle">Web design and development pricing</h2>
           <p>Pricing for our web design and development isn&apos;t currently available. Contact us to get a custom quote.</p>
           <div className="flex gap-4">
-            <Link className="button noLineHover" href="/contact">
+            <TrackedLink
+              className="button noLineHover"
+              href="/contact"
+              eventName="contact_cta_click"
+              eventProps={{ source: "web_design_pricing" }}
+            >
               Contact Us{ArrowSVG}
-            </Link>
+            </TrackedLink>
           </div>
         </section>
       </FadeInOnScroll>
