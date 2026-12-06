@@ -112,10 +112,17 @@ export default function ProjectsSection() {
       arrow.style.top = `${currentY.current}px`;
 
       const firstDot = dotPositionsRef.current[0];
+      let shouldHide = false;
       if (typeof firstDot === "number") {
         const HIDE_OFFSET = 1;
-        const shouldHide = currentY.current < firstDot - HIDE_OFFSET;
+        shouldHide = currentY.current < firstDot - HIDE_OFFSET;
         arrow.classList.toggle("hiddenDot", shouldHide);
+      }
+
+      const timeline = timelineRef.current;
+      if (timeline) {
+        const trailY = shouldHide ? 0 : Math.max(0, currentY.current);
+        timeline.style.setProperty("--tl-progress-y", `${trailY.toFixed(1)}px`);
       }
 
       const pos = dotPositionsRef.current;

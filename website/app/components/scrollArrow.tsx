@@ -11,6 +11,8 @@ export default function ScrollArrow({
   const wrapperRef = useRef<HTMLSpanElement>(null);
   const arrowRef = useRef<HTMLSpanElement>(null);
   const initialProgress = useRef<number | null>(null);
+  const targetOffsetRef = useRef(0);
+  const currentOffsetRef = useRef(0);
   const rafRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -26,22 +28,23 @@ export default function ScrollArrow({
       return Math.min(Math.max((vh - rect.top) / (vh + rect.height), 0), 1);
     };
 
-    const update = () => {
-      rafRef.current = null;
+    const applyOffset = (offset: number) => {
+      const translateX = direction === "left" ? -offset : offset;
+      arrow.style.transform = `translateX(${translateX.toFixed(2)}px)`;
+      // Align the lit dash trail right behind the center of the 36px arrow circle.
+      const centerLead = direction === "left" ? 5 : 12;
+      const trail = Math.max(0, offset - centerLead);
+      wrapper.style.setProperty("--arrow-trail", `${trail.toFixed(1)}px`);
+    };
 
-      if (reducedMotion.matches) {
-        arrow.style.transform = "translateX(0px)";
-        return;
-      }
+    const computeTargetOffset = () => {
+      if (reducedMotion.matches) return 0;
 
       const rawProgress = getProgress();
-
-      // Capture where progress starts on first frame
       if (initialProgress.current === null) {
         initialProgress.current = rawProgress;
       }
 
-      // Normalize so it starts from 0
       const range = 1 - initialProgress.current;
       const progress =
         range > 0
@@ -52,25 +55,49 @@ export default function ScrollArrow({
           : 0;
 
       const maxOffset = 200;
-      const offset = progress * maxOffset;
-      const translateX = direction === "left" ? -offset : offset;
+      return progress * maxOffset;
+    };
 
-      arrow.style.transform = `translateX(${translateX}px)`;
+    const tick = () => {
+      rafRef.current = null;
+
+      if (reducedMotion.matches) {
+        currentOffsetRef.current = 0;
+        targetOffsetRef.current = 0;
+        applyOffset(0);
+        return;
+      }
+
+      const diff = targetOffsetRef.current - currentOffsetRef.current;
+      if (Math.abs(diff) < 0.15) {
+        currentOffsetRef.current = targetOffsetRef.current;
+        applyOffset(currentOffsetRef.current);
+        return;
+      }
+
+      currentOffsetRef.current += diff * 0.18;
+      applyOffset(currentOffsetRef.current);
+      rafRef.current = requestAnimationFrame(tick);
     };
 
     const onScroll = () => {
+      targetOffsetRef.current = computeTargetOffset();
       if (rafRef.current === null) {
-        rafRef.current = requestAnimationFrame(update);
+        rafRef.current = requestAnimationFrame(tick);
       }
     };
 
     window.addEventListener("scroll", onScroll, { passive: true });
-    reducedMotion.addEventListener("change", update);
-    update();
+    reducedMotion.addEventListener("change", onScroll);
+
+    const initial = computeTargetOffset();
+    targetOffsetRef.current = initial;
+    currentOffsetRef.current = initial;
+    applyOffset(initial);
 
     return () => {
       window.removeEventListener("scroll", onScroll);
-      reducedMotion.removeEventListener("change", update);
+      reducedMotion.removeEventListener("change", onScroll);
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     };
   }, [direction]);

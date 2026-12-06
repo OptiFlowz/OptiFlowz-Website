@@ -23,6 +23,10 @@ function ContactFormInner() {
   const [status, setStatus] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const [windowMode, setWindowMode] = useState<"normal" | "fullscreen" | "collapsed">("normal");
+  const [isPortaled, setIsPortaled] = useState(false);
+  const [isBackdropExiting, setIsBackdropExiting] = useState(false);
+  const [isExpandingFromCollapsed, setIsExpandingFromCollapsed] = useState(false);
+  const [placeholderHeight, setPlaceholderHeight] = useState<number>(380);
   const [formValues, setFormValues] = useState({
     fullName: "",
     email: "",
@@ -36,9 +40,20 @@ function ContactFormInner() {
 
   const formRef = useRef<HTMLFormElement>(null);
   const contactCardRef = useRef<HTMLDivElement>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
   const shakeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const announceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const modeTransitionCleanupRef = useRef<(() => void) | null>(null);
+  const windowModeRef = useRef<"normal" | "fullscreen" | "collapsed">("normal");
+  const normalHeightRef = useRef<number>(380);
+
+  useEffect(() => {
+    windowModeRef.current = windowMode;
+    if (windowMode === "normal" && !isPortaled && contactCardRef.current) {
+      const h = contactCardRef.current.getBoundingClientRect().height;
+      if (h > 100) normalHeightRef.current = h;
+    }
+  }, [windowMode, isPortaled]);
 
   const isFullscreen = windowMode === "fullscreen";
   const isCollapsed = windowMode === "collapsed";
@@ -92,94 +107,292 @@ function ContactFormInner() {
 
   const changeWindowMode = useCallback(
     (nextMode: "normal" | "fullscreen" | "collapsed") => {
-      const viewTransitionDocument = document as Document & {
-        startViewTransition?: (update: () => void) => unknown;
-      };
-      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const prevMode = windowModeRef.current;
+      if (prevMode === nextMode) return;
 
-      if (prefersReducedMotion) {
+      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const sourceWindow = contactCardRef.current;
+
+      // Cancel any in-flight window geometry animation cleanly before reading rect.
+      modeTransitionCleanupRef.current?.();
+
+      if (prefersReducedMotion || !sourceWindow) {
+        if (nextMode === "fullscreen" && sourceWindow) {
+          setPlaceholderHeight(sourceWindow.getBoundingClientRect().height);
+        }
+        setIsBackdropExiting(false);
+        setIsPortaled(nextMode === "fullscreen");
         setWindowMode(nextMode);
         return;
       }
 
-      if (!viewTransitionDocument.startViewTransition) {
-        const sourceWindow = contactCardRef.current;
-        const sourceRect = sourceWindow?.getBoundingClientRect();
-        const sourceRadius = sourceWindow ? getComputedStyle(sourceWindow).borderRadius : "15px";
+      const sourceRect = sourceWindow.getBoundingClientRect();
+      const sourceRadius = getComputedStyle(sourceWindow).borderRadius;
+      const ease = "cubic-bezier(0.22, 1, 0.36, 1)";
+      const duration = "0.4s";
 
-        modeTransitionCleanupRef.current?.();
-        flushSync(() => setWindowMode(nextMode));
+      const styleProps = [
+        "transition",
+        "position",
+        "inset",
+        "top",
+        "left",
+        "right",
+        "bottom",
+        "width",
+        "maxWidth",
+        "height",
+        "minHeight",
+        "margin",
+        "zIndex",
+        "borderRadius",
+      ] as const;
+
+      // Case 1: Exiting fullscreen -> switch to the target mode's real styles
+      // right away while keeping the card portaled in document.body during the
+      // shrink animation, so when it lands in its inline slot there is zero
+      // layout, flex, background, or opacity shift at the final frame.
+      if (prevMode === "fullscreen") {
+        const hostEl = hostRef.current;
+        if (!hostEl) {
+          setIsBackdropExiting(false);
+          setIsPortaled(false);
+          setWindowMode(nextMode);
+          return;
+        }
+
+        const hostRect = hostEl.getBoundingClientRect();
+        const destWidth =
+          nextMode === "collapsed" ? Math.min(hostRect.width, 440) : hostRect.width;
+        const destHeight =
+          nextMode === "collapsed"
+            ? 64
+            : Math.max(normalHeightRef.current, hostRect.height);
+        const destRadius = nextMode === "collapsed" ? "18px" : "15px";
+
+        flushSync(() => {
+          setPlaceholderHeight(destHeight);
+          setIsBackdropExiting(true);
+          setIsExpandingFromCollapsed(false);
+          setWindowMode(nextMode);
+        });
 
         const targetWindow = contactCardRef.current;
-        if (!sourceRect || !targetWindow) return;
+        if (!targetWindow) {
+          setIsBackdropExiting(false);
+          setIsPortaled(false);
+          return;
+        }
 
-        const previousStyles = {
-          transition: targetWindow.style.transition,
-          transform: targetWindow.style.transform,
-          transformOrigin: targetWindow.style.transformOrigin,
-          borderRadius: targetWindow.style.borderRadius,
-          opacity: targetWindow.style.opacity,
-        };
+        const previousInline: Partial<Record<(typeof styleProps)[number], string>> = {};
+        for (const prop of styleProps) {
+          previousInline[prop] = targetWindow.style[prop];
+        }
 
         targetWindow.style.transition = "none";
-        void targetWindow.offsetWidth;
-        const targetRect = targetWindow.getBoundingClientRect();
-        const targetRadius = getComputedStyle(targetWindow).borderRadius;
-
-        const translateX = sourceRect.left - targetRect.left;
-        const translateY = sourceRect.top - targetRect.top;
-        const scaleX = sourceRect.width / targetRect.width;
-        const scaleY = sourceRect.height / targetRect.height;
-
-        targetWindow.style.transformOrigin = "top left";
-        targetWindow.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scaleX}, ${scaleY})`;
+        targetWindow.style.position = "fixed";
+        targetWindow.style.inset = "auto";
+        targetWindow.style.right = "auto";
+        targetWindow.style.bottom = "auto";
+        targetWindow.style.margin = "0";
+        targetWindow.style.zIndex = "2147483647";
+        targetWindow.style.maxWidth = "none";
+        targetWindow.style.minHeight = "0px";
+        targetWindow.style.left = `${sourceRect.left}px`;
+        targetWindow.style.top = `${sourceRect.top}px`;
+        targetWindow.style.width = `${sourceRect.width}px`;
+        targetWindow.style.height = `${sourceRect.height}px`;
         targetWindow.style.borderRadius = sourceRadius;
-        targetWindow.style.opacity = "1";
         void targetWindow.offsetWidth;
 
-        let animationFrame = 0;
+        let frame1 = 0;
+        let frame2 = 0;
         let cleanupTimeout: ReturnType<typeof setTimeout> | null = null;
+        let finished = false;
 
-        const cleanup = () => {
-          if (animationFrame) cancelAnimationFrame(animationFrame);
+        const finishExit = () => {
+          if (finished) return;
+          finished = true;
+          if (frame1) cancelAnimationFrame(frame1);
+          if (frame2) cancelAnimationFrame(frame2);
           if (cleanupTimeout) clearTimeout(cleanupTimeout);
-          targetWindow.style.transition = previousStyles.transition;
-          targetWindow.style.transform = previousStyles.transform;
-          targetWindow.style.transformOrigin = previousStyles.transformOrigin;
-          targetWindow.style.borderRadius = previousStyles.borderRadius;
-          targetWindow.style.opacity = previousStyles.opacity;
-          if (modeTransitionCleanupRef.current === cleanup) {
+          targetWindow.removeEventListener("transitionend", onTransitionEnd);
+          for (const prop of styleProps) {
+            targetWindow.style[prop] = previousInline[prop] ?? "";
+          }
+          if (modeTransitionCleanupRef.current === finishExit) {
             modeTransitionCleanupRef.current = null;
+          }
+          flushSync(() => {
+            setIsBackdropExiting(false);
+            setIsPortaled(false);
+          });
+        };
+
+        const onTransitionEnd = (event: TransitionEvent) => {
+          if (event.target !== targetWindow) return;
+          if (event.propertyName === "height" || event.propertyName === "width") {
+            finishExit();
           }
         };
 
-        modeTransitionCleanupRef.current = cleanup;
-        animationFrame = requestAnimationFrame(() => {
-          targetWindow.style.transition = [
-            "transform 0.36s cubic-bezier(0.2, 0.8, 0.2, 1)",
-            "border-radius 0.36s cubic-bezier(0.2, 0.8, 0.2, 1)",
-          ].join(", ");
-          targetWindow.style.transform = "translate(0, 0) scale(1, 1)";
-          targetWindow.style.borderRadius = targetRadius;
-          targetWindow.style.opacity = "1";
+        modeTransitionCleanupRef.current = finishExit;
+        targetWindow.addEventListener("transitionend", onTransitionEnd);
+
+        frame1 = requestAnimationFrame(() => {
+          frame2 = requestAnimationFrame(() => {
+            targetWindow.style.transition = [
+              `left ${duration} ${ease}`,
+              `top ${duration} ${ease}`,
+              `width ${duration} ${ease}`,
+              `height ${duration} ${ease}`,
+              `border-radius ${duration} ${ease}`,
+              `box-shadow ${duration} ease`,
+            ].join(", ");
+            targetWindow.style.left = `${hostRect.left}px`;
+            targetWindow.style.top = `${hostRect.top}px`;
+            targetWindow.style.width = `${destWidth}px`;
+            targetWindow.style.height = `${destHeight}px`;
+            targetWindow.style.borderRadius = destRadius;
+          });
         });
 
-        cleanupTimeout = setTimeout(cleanup, 430);
+        cleanupTimeout = setTimeout(finishExit, 500);
         return;
       }
 
-      viewTransitionDocument.startViewTransition(() => {
-        flushSync(() => setWindowMode(nextMode));
+      // Case 2: Entering fullscreen OR toggling normal <-> collapsed.
+      const enteringFullscreen = nextMode === "fullscreen";
+      const expandingFromCollapsed = prevMode === "collapsed" && nextMode === "normal";
+
+      if (prevMode === "normal" && sourceRect.height > 100) {
+        normalHeightRef.current = sourceRect.height;
+      }
+
+      flushSync(() => {
+        if (enteringFullscreen) {
+          setPlaceholderHeight(sourceRect.height);
+          setIsBackdropExiting(false);
+          setIsPortaled(true);
+        }
+        setIsExpandingFromCollapsed(expandingFromCollapsed);
+        setWindowMode(nextMode);
       });
+
+      const targetWindow = contactCardRef.current;
+      if (!targetWindow) return;
+
+      const previousInline: Partial<Record<(typeof styleProps)[number], string>> = {};
+      for (const prop of styleProps) {
+        previousInline[prop] = targetWindow.style[prop];
+      }
+
+      targetWindow.style.transition = "none";
+      void targetWindow.offsetWidth;
+      const targetRect = targetWindow.getBoundingClientRect();
+      const targetRadius = getComputedStyle(targetWindow).borderRadius;
+
+      if (enteringFullscreen) {
+        targetWindow.style.position = "fixed";
+        targetWindow.style.inset = "auto";
+        targetWindow.style.right = "auto";
+        targetWindow.style.bottom = "auto";
+        targetWindow.style.margin = "0";
+        targetWindow.style.zIndex = "2147483647";
+        targetWindow.style.maxWidth = "none";
+        targetWindow.style.minHeight = "0px";
+        targetWindow.style.left = `${sourceRect.left}px`;
+        targetWindow.style.top = `${sourceRect.top}px`;
+        targetWindow.style.width = `${sourceRect.width}px`;
+        targetWindow.style.height = `${sourceRect.height}px`;
+        targetWindow.style.borderRadius = sourceRadius;
+      } else {
+        targetWindow.style.width = `${sourceRect.width}px`;
+        targetWindow.style.maxWidth = `${sourceRect.width}px`;
+        targetWindow.style.height = `${sourceRect.height}px`;
+        targetWindow.style.minHeight = "0px";
+        targetWindow.style.borderRadius = sourceRadius;
+      }
+
+      void targetWindow.offsetWidth;
+
+      let frame1 = 0;
+      let frame2 = 0;
+      let cleanupTimeout: ReturnType<typeof setTimeout> | null = null;
+
+      const cleanup = () => {
+        if (frame1) cancelAnimationFrame(frame1);
+        if (frame2) cancelAnimationFrame(frame2);
+        if (cleanupTimeout) clearTimeout(cleanupTimeout);
+        targetWindow.removeEventListener("transitionend", onTransitionEnd);
+        for (const prop of styleProps) {
+          targetWindow.style[prop] = previousInline[prop] ?? "";
+        }
+        setIsExpandingFromCollapsed(false);
+        if (modeTransitionCleanupRef.current === cleanup) {
+          modeTransitionCleanupRef.current = null;
+        }
+      };
+
+      const onTransitionEnd = (event: TransitionEvent) => {
+        if (event.target !== targetWindow) return;
+        if (event.propertyName === "height" || event.propertyName === "width") {
+          cleanup();
+        }
+      };
+
+      modeTransitionCleanupRef.current = cleanup;
+      targetWindow.addEventListener("transitionend", onTransitionEnd);
+
+      frame1 = requestAnimationFrame(() => {
+        frame2 = requestAnimationFrame(() => {
+          if (enteringFullscreen) {
+            targetWindow.style.transition = [
+              `left ${duration} ${ease}`,
+              `top ${duration} ${ease}`,
+              `width ${duration} ${ease}`,
+              `height ${duration} ${ease}`,
+              `border-radius ${duration} ${ease}`,
+              `box-shadow ${duration} ease`,
+            ].join(", ");
+            targetWindow.style.left = `${targetRect.left}px`;
+            targetWindow.style.top = `${targetRect.top}px`;
+            targetWindow.style.width = `${targetRect.width}px`;
+            targetWindow.style.height = `${targetRect.height}px`;
+            targetWindow.style.borderRadius = targetRadius;
+          } else {
+            targetWindow.style.transition = [
+              `width ${duration} ${ease}`,
+              `max-width ${duration} ${ease}`,
+              `height ${duration} ${ease}`,
+              `border-radius ${duration} ${ease}`,
+              `background-color 0.36s ease`,
+              `box-shadow 0.36s ease`,
+            ].join(", ");
+            targetWindow.style.width = `${targetRect.width}px`;
+            targetWindow.style.maxWidth = `${targetRect.width}px`;
+            targetWindow.style.height = `${targetRect.height}px`;
+            targetWindow.style.borderRadius = targetRadius;
+          }
+        });
+      });
+
+      cleanupTimeout = setTimeout(cleanup, 500);
     },
     []
   );
 
   useEffect(() => {
-    if (!isFullscreen) return;
+    if (!isPortaled) return;
 
     const previousOverflow = document.body.style.overflow;
+    const previousPaddingRight = document.body.style.paddingRight;
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+
     document.body.style.overflow = "hidden";
+    if (scrollbarWidth > 0) {
+      document.body.style.paddingRight = `${scrollbarWidth}px`;
+    }
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") changeWindowMode("normal");
@@ -189,17 +402,9 @@ function ContactFormInner() {
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
       document.body.style.overflow = previousOverflow;
+      document.body.style.paddingRight = previousPaddingRight;
     };
-  }, [isFullscreen, changeWindowMode]);
-
-  useEffect(() => {
-    window.dispatchEvent(new Event("resize"));
-    const resizeTimeout = setTimeout(() => {
-      window.dispatchEvent(new Event("resize"));
-    }, 360);
-
-    return () => clearTimeout(resizeTimeout);
-  }, [windowMode]);
+  }, [isPortaled, changeWindowMode]);
 
   useEffect(() => {
     return () => {
@@ -300,7 +505,7 @@ function ContactFormInner() {
   const contactWindow = (
     <div
       ref={contactCardRef}
-      className={`contact-card contact-window is-${windowMode}`}
+      className={`contact-card contact-window is-${windowMode}${isExpandingFromCollapsed ? " is-expanding-from-collapsed" : ""}`}
       role={isFullscreen ? "dialog" : undefined}
       aria-modal={isFullscreen ? true : undefined}
       aria-label={isFullscreen ? "Contact form" : undefined}
@@ -518,7 +723,32 @@ function ContactFormInner() {
     </div>
   );
 
-  return isFullscreen ? createPortal(contactWindow, document.body) : contactWindow;
+  return (
+    <div ref={hostRef} className="contact-window-host">
+      {isPortaled ? (
+        <>
+          <div
+            className="contact-window-placeholder"
+            style={{ height: `${placeholderHeight}px` }}
+            aria-hidden="true"
+          />
+          {createPortal(
+            <>
+              <div
+                className={`contact-fullscreen-backdrop${isBackdropExiting ? " is-exiting" : ""}`}
+                onClick={() => changeWindowMode("normal")}
+                aria-hidden="true"
+              />
+              {contactWindow}
+            </>,
+            document.body
+          )}
+        </>
+      ) : (
+        contactWindow
+      )}
+    </div>
+  );
 }
 
 export default function ContactForm() {
