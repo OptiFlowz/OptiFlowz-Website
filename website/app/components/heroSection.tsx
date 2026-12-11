@@ -3,16 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowSVG } from "../constants";
+import { ArrowSVG, DownArrowSVG } from "../constants";
 import HashLink from "./hashLink";
 import JelloWord from "./jelloWord";
 import { trackConversion } from "@/lib/analytics";
-
-const DownArrowSVG = (
-  <svg className="arrow-down" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path d="M12 5V19M12 19L18 13M12 19L6 13" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
 
 export default function HeroSection() {
   const [isLoaded, setIsLoaded] = useState(false);

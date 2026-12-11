@@ -341,14 +341,8 @@ img{
   width: 20px;
   height: 20px;
   margin-bottom: 2px;
-  overflow: hidden;
+  overflow: visible;
   flex-shrink: 0;
-  transition: transform .2s ease;
-  animation: none;
-}
-
-.button svg path{
-  will-change: transform, opacity;
 }
 
 .button.white{
@@ -356,6 +350,10 @@ img{
   background-color: white;
   color: var(--blueAccent2);
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.16);
+}
+
+.button .arrow-down{
+  transform: rotate(90deg);
 }
 
 .button.white svg path{
@@ -377,7 +375,13 @@ img{
   transform: scale(0.975);
 }
 
-.button::after{
+.not-found-home-button{
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+:is(.button, .not-found-home-button, .blog-highlights-link)::after{
   content: '';
   position: absolute;
   inset: -45% 0;
@@ -398,7 +402,9 @@ img{
   opacity: 0;
 }
 
-.button.white::after{
+.button.white::after,
+.not-found-home-button::after,
+.blog-highlights-link::after{
   background: linear-gradient(
     110deg,
     transparent 0%,
@@ -411,16 +417,41 @@ img{
   );
 }
 
-.button:hover::after{
-  animation: buttonSheen 1.15s cubic-bezier(.25, .85, .35, 1) forwards;
+/* The blog link only becomes a white button on small screens. */
+@media (width > 500px){
+  .blog-highlights-link::after{
+    content: none;
+  }
 }
 
-.button:hover svg path{
-  animation: buttonArrowRight .68s cubic-bezier(.22, 1, .36, 1);
-}
+@media (prefers-reduced-motion: no-preference){
+  :is(.button, .not-found-home-button, .blog-highlights-link):hover::after{
+    animation: buttonSheen 1.15s cubic-bezier(.25, .85, .35, 1) forwards;
+  }
 
-.button:hover svg.arrow-down path{
-  animation: buttonArrowDown .68s cubic-bezier(.22, 1, .36, 1);
+  .button .arrow-shaft,
+  .button .arrow-tip{
+    transition: stroke-dasharray .28s cubic-bezier(.22, 1, .36, 1),
+                transform .28s cubic-bezier(.22, 1, .36, 1);
+  }
+
+  .button:is(:hover, :focus-visible):not(:disabled){
+    /* 4px of travel in a 20px icon with a 24-unit viewBox. */
+    --arrow-travel: 4.8px;
+  }
+
+  .button:is(:hover, :focus-visible):not(:disabled) :is(.arrow-shaft, .arrow-tip){
+    transition-duration: .38s;
+    transition-timing-function: cubic-bezier(.2, 1.55, .45, 1);
+  }
+
+  .button .arrow-shaft{
+    stroke-dasharray: calc(14px + var(--arrow-travel, 0px)) 24px;
+  }
+
+  .button .arrow-tip{
+    transform: translateX(var(--arrow-travel, 0px));
+  }
 }
 
 @keyframes buttonSheen {
@@ -440,56 +471,9 @@ img{
   }
 }
 
-@keyframes buttonArrowRight {
-  0% {
-    transform: translateX(0);
-    opacity: 1;
-    animation-timing-function: cubic-bezier(.4, 0, .2, 1);
-  }
-  44% {
-    transform: translateX(20px);
-    opacity: 0;
-  }
-  46% {
-    transform: translateX(-20px);
-    opacity: 0;
-    animation-timing-function: cubic-bezier(.22, 1, .36, 1);
-  }
-  100% {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-@keyframes buttonArrowDown {
-  0% {
-    transform: translateY(0);
-    opacity: 1;
-    animation-timing-function: cubic-bezier(.4, 0, .2, 1);
-  }
-  44% {
-    transform: translateY(20px);
-    opacity: 0;
-  }
-  46% {
-    transform: translateY(-20px);
-    opacity: 0;
-    animation-timing-function: cubic-bezier(.22, 1, .36, 1);
-  }
-  100% {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
 @media (prefers-reduced-motion: reduce){
   .button:hover{
     transform: none;
-  }
-  .button:hover::after,
-  .button:hover svg path,
-  .button:hover svg.arrow-down path{
-    animation: none;
   }
 }
 
@@ -566,7 +550,7 @@ body::before,
 }
 
 .background img, .background video{
-  width: 100vw;;
+  width: 100vw;
   min-height: 70vh;
   object-fit: cover;
   opacity: 0.4;
@@ -604,7 +588,7 @@ header{
   align-items: center;
   justify-content: space-between;
   inset-inline: 0;
-  gap: 5rem;
+  gap: 24px;
   padding: 0;
   background-color: transparent;
   border-radius: var(--bR);
@@ -640,10 +624,17 @@ header.scrolled{
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  gap: 12px;
+  gap: 10px;
 }
 
-.headerBrandCopy{ display: none; }
+.headerBrandCopy strong{
+  display: block;
+  color: white;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -.045em;
+}
 
 header.scrolled .headerLogo{
   width: 40px;
@@ -691,7 +682,6 @@ header nav{
   align-items: center;
   justify-content: center;
   gap: 2.35rem;
-  margin-left: 5vw;
   transition: gap .42s cubic-bezier(.22, 1, .36, 1);
 }
 
@@ -753,7 +743,8 @@ header nav button{
 }
 
 header nav > a::before,
-header nav .navDropdownToggle::before{
+header nav .navDropdownToggle::before,
+.contact-team-label::before{
   content: "";
   position: absolute;
   bottom: 0;
@@ -779,7 +770,8 @@ header.siteHeader.scrolled nav .navDropdownToggle::before{
 header nav > a:hover::before,
 header nav > a:focus-visible::before,
 header nav .navDropdownToggle:hover::before,
-header nav .navDropdownToggle:focus-visible::before{
+header nav .navDropdownToggle:focus-visible::before,
+.contact-team-link:is(:hover, :focus-visible) .contact-team-label::before{
   opacity: 0.55;
   transform: scaleX(1);
   transform-origin: left;
@@ -1785,6 +1777,68 @@ main{
   margin-bottom: 20px;
 }
 
+.contact-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.contact-team-link,
+.contact-team-link span {
+  display: flex;
+  align-items: center;
+}
+
+.contact-team-link {
+  gap: 12px;
+  min-height: 44px;
+  font-weight: 500;
+}
+
+.contact-team-link img {
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px solid var(--background);
+}
+
+.contact-team-link img + img {
+  margin-left: -10px;
+}
+
+.contact-team-label {
+  position: relative;
+  padding-block: 6px;
+}
+
+@keyframes teamPhotoHop {
+  0%, 100% { transform: translateY(0); }
+  38% { transform: translateY(-9px); }
+  72% { transform: translateY(1px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .contact-team-link:is(:hover, :focus-visible) img {
+    animation: teamPhotoHop 420ms ease-in-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-team-label::before { transition: none; }
+}
+
+@media (max-width: 700px) {
+  .contact-heading {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .contact-team-link img {
+    width: 34px;
+    height: 34px;
+  }
+}
+
 .project-label h2,
 .project-label h3 {
   font-size: 2.5rem;
@@ -2072,7 +2126,8 @@ main{
   position: relative;
 }
 
-.pp-main a::after{
+/* Keep the link underline separate from the button sheen. */
+.pp-main a:not(:where(.button, .noLineHover))::after{
   content: "";
   position: absolute;
   bottom: -2px;
@@ -2084,7 +2139,7 @@ main{
   transition: width .2s ease;
 }
 
-.pp-main a:hover::after{
+.pp-main a:not(:where(.button, .noLineHover)):hover::after{
   width: 100%;
 }
 
@@ -2094,10 +2149,6 @@ main{
 
 .pp-main a.noLineHover.white{
   color: var(--blueAccent2);
-}
-
-.pp-main a.noLineHover::after{
-  content: none;
 }
 
 .pp-main p{
@@ -2281,6 +2332,9 @@ main{
   .pp-main a.blog-highlights-link,
   .home-blog-highlights a.blog-highlights-link,
   .article-related-section a.blog-highlights-link{
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
     width: 100%;
     min-height: 48px;
     justify-content: center;

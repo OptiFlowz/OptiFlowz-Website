@@ -3,10 +3,12 @@
 import { useState, useCallback, useEffect, useId, useRef } from "react";
 import { createPortal, flushSync } from "react-dom";
 import Image from "next/image";
+import { ArrowSVG } from "../constants";
 import {
   GoogleReCaptchaProvider,
   useGoogleReCaptcha,
 } from "react-google-recaptcha-v3";
+import { SITE_EMAIL } from "@/lib/seo";
 import { trackConversion } from "@/lib/analytics";
 import "../styles/contact-card.css";
 
@@ -22,7 +24,7 @@ function ContactFormInner() {
   const { executeRecaptcha } = useGoogleReCaptcha();
   const baseId = useId();
   const [loading, setLoading] = useState(false);
-  const [status, setStatus] = useState<string | null>(null);
+  const [status, setStatus] = useState<"sent" | "unavailable" | "failed" | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const [windowMode, setWindowMode] = useState<"normal" | "fullscreen" | "collapsed">("normal");
   const [isPortaled, setIsPortaled] = useState(false);
@@ -465,15 +467,14 @@ function ContactFormInner() {
       setStatus(null);
 
       if (!executeRecaptcha) {
-        setStatus("reCAPTCHA not ready.");
+        setStatus("unavailable");
         setLoading(false);
         return;
       }
 
-      const captchaToken = await executeRecaptcha("contact_form");
-      const formData = new FormData(form);
-
       try {
+        const formData = new FormData(form);
+        const captchaToken = await executeRecaptcha("contact_form");
         const res = await fetch(
           "https://n8n.srv785100.hstgr.cloud/webhook/ec3f8117-75a0-453a-8e99-4d01b61a8333",
           {
@@ -488,18 +489,13 @@ function ContactFormInner() {
           }
         );
 
-        if (res.ok) {
-          trackConversion("contact_form_submit", {
-            page: typeof window !== "undefined" ? window.location.pathname : "/contact",
-          });
-          setStatus("Message sent successfully!");
-          setFormValues({ fullName: "", email: "", message: "" });
-          setInvalidFields({ fullName: false, email: false, message: false });
-        } else {
-          setStatus("Error sending message.");
-        }
+        if (!res.ok) throw new Error("Contact request failed");
+        trackConversion("contact_form_submit", { page: window.location.pathname });
+        setStatus("sent");
+        setFormValues({ fullName: "", email: "", message: "" });
+        setInvalidFields({ fullName: false, email: false, message: false });
       } catch {
-        setStatus("Error sending message.");
+        setStatus("failed");
       } finally {
         setLoading(false);
       }
@@ -516,10 +512,13 @@ function ContactFormInner() {
       aria-label={isFullscreen ? "Contact form" : undefined}
     >
       <div className="contact-left">
-        <h3>Contact us</h3>
+        <h3>{isCollapsed ? "Contact us" : "What would you like to build?"}</h3>
         <p>
-          Have a project in mind? Fill out the form to share your vision
-          with us. We&apos;re here to help bring your ideas to life.
+          Tell us who it’s for, what you want to change, and when you’d like
+          to launch. A rough idea is enough to start.
+        </p>
+        <p>
+          Prefer email? <a className="contact-email" href={`mailto:${SITE_EMAIL}`}>{SITE_EMAIL}</a>
         </p>
         <div className="contact-logo">
           <Image
@@ -581,7 +580,7 @@ function ContactFormInner() {
         <form className="contact-form" onSubmit={handleSubmit} ref={formRef} noValidate>
           <div className="form-group">
             <label htmlFor={fullNameId}>
-              Full Name <span aria-hidden="true">*</span>
+              Full name <span aria-hidden="true">*</span>
             </label>
             <input
               type="text"
@@ -589,7 +588,7 @@ function ContactFormInner() {
               name="fullName"
               autoComplete="name"
               enterKeyHint="next"
-              placeholder="Enter your full name..."
+              placeholder="Your name"
               className={invalidFields.fullName ? "user-invalid-fallback" : undefined}
               aria-invalid={invalidFields.fullName ? "true" : "false"}
               aria-describedby={invalidFields.fullName ? fullNameErrorId : undefined}
@@ -626,7 +625,7 @@ function ContactFormInner() {
               autoCorrect="off"
               spellCheck={false}
               enterKeyHint="next"
-              placeholder="Enter your email..."
+              placeholder="you@company.com"
               className={invalidFields.email ? "user-invalid-fallback" : undefined}
               aria-invalid={invalidFields.email ? "true" : "false"}
               aria-describedby={invalidFields.email ? emailErrorId : undefined}
@@ -657,7 +656,7 @@ function ContactFormInner() {
               id={messageId}
               name="message"
               enterKeyHint="send"
-              placeholder="Enter message..."
+              placeholder="A few words about your project"
               rows={4}
               className={invalidFields.message ? "user-invalid-fallback" : undefined}
               aria-invalid={invalidFields.message ? "true" : "false"}
@@ -699,29 +698,34 @@ function ContactFormInner() {
 
           {status && (
             <p className="form-status" role="status" aria-live="polite">
-              {status}
+              {status === "sent" ? (
+                "Thanks for getting in touch. We’ve received your message."
+              ) : (
+                <>
+                  {status === "unavailable"
+                    ? "Verification hasn’t loaded."
+                    : "We couldn’t send your message."}{" "}
+                  Try again or{" "}
+                  <a
+                    className="contact-email"
+                    href={`mailto:${SITE_EMAIL}?subject=Project%20inquiry&body=${encodeURIComponent(
+                      `${formValues.message}\n\n${formValues.fullName}\n${formValues.email}`
+                    )}`}
+                  >
+                    open your message in email
+                  </a>.
+                </>
+              )}
             </p>
           )}
 
           <button
             type="submit"
-            className="button self-end white"
+            className="button self-end"
             disabled={loading}
           >
-            {loading ? "Sending..." : "Send Message"}
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M5 12h14M12 5l7 7-7 7" />
-            </svg>
+            {loading ? "Sending..." : "Send message"}
+            {ArrowSVG}
           </button>
         </form>
       </div>

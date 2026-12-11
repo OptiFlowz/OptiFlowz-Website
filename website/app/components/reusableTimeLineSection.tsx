@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
+import { ArrowSVG } from "../constants";
 
 type TimelineButton = {
   href: string;
@@ -60,22 +61,6 @@ type Props = {
   /** Opcioni className da uklopiš u tvoj CSS */
   className?: string;
 };
-
-const ExternalLinkIcon = () => (
-  <svg
-    width="16"
-    height="16"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M5 12h14M12 5l7 7-7 7" />
-  </svg>
-);
 
 export default function ReusableTimelineSection({
   intro,
@@ -425,7 +410,7 @@ export default function ReusableTimelineSection({
                           rel={s.button.targetBlank === false ? undefined : "noopener noreferrer"}
                           className="button"
                         >
-                          {s.button.label} <ExternalLinkIcon />
+                          {s.button.label} {ArrowSVG}
                         </a>
                       ) : null}
                     </div>

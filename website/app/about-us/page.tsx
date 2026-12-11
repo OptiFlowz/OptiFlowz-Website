@@ -232,7 +232,7 @@ export default function AboutUs() {
 
       <AboutMission />
 
-      <section className="about-team-section scroll-scale-section">
+      <section id="team" className="about-team-section scroll-scale-section scroll-mt-28">
         <FadeInOnScroll distance={18} initialScale={0.99}>
           <h2 className="about-eyebrow">Meet the team</h2>
         </FadeInOnScroll>

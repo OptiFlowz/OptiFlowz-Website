@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { ArrowSVG } from "../constants";
 import LazyContactForm from "./lazyContactForm";
 
@@ -311,19 +312,7 @@ export default function ProjectsSection() {
                   aria-label="Visit website: EAES Video Corner"
                 >
                   Visit website
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M5 12h14M12 5l7 7-7 7" />
-                  </svg>
+                  {ArrowSVG}
                 </a>
               </div>
             </div>
@@ -369,19 +358,7 @@ export default function ProjectsSection() {
                   aria-label="Visit website: SAES Membership system"
                 >
                   Visit website
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M5 12h14M12 5l7 7-7 7" />
-                  </svg>
+                  {ArrowSVG}
                 </a>
               </div>
             </div>
@@ -424,19 +401,7 @@ export default function ProjectsSection() {
                   aria-label="Visit website: SECHO Website and Membership System"
                 >
                   Visit website
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M5 12h14M12 5l7 7-7 7" />
-                  </svg>
+                  {ArrowSVG}
                 </a>
               </div>
             </div>
@@ -447,8 +412,23 @@ export default function ProjectsSection() {
             className={`project-card-wrapper relative ${visibleSections.has(4) ? "visible" : ""}`}
           >
             <div className="opacity-0 pointer-events-none absolute top-[-15vh] max-[800px]:top-[-7vh]" id="contactForm" aria-hidden="true" />
-            <div className="project-label">
+            <div className="project-label contact-heading">
               <h3 data-tl-anchor>You could be next...</h3>
+              <Link href="/about-us#team" className="contact-team-link">
+                <span>
+                  {["pavle-v2", "stefan", "mihailo", "aleksandar"].map((photo, index) => (
+                    <Image
+                      key={photo}
+                      src={`/about/team/${photo}.webp`}
+                      style={{ animationDelay: `${index * 90}ms` }}
+                      width={40}
+                      height={40}
+                      alt=""
+                    />
+                  ))}
+                </span>
+                <span className="contact-team-label">Meet the team</span>
+              </Link>
             </div>
 
             <LazyContactForm />
