@@ -3,13 +3,12 @@ title: "Introducing CreativeRoom, Our Open-Source Design Studio for Mac"
 category: "Company News"
 date: "14-12-2026"
 banner: "/creativeroom/cover.png"
+youtubeVideoId: "wXlyWAZTmi4"
 excerpt: "CreativeRoom is here. Design an interface, test a prototype and turn your work into a presentation on your Mac. It’s free and open source."
 ---
 
 # Introducing CreativeRoom, Our Open-Source Design Studio for Mac
 ### 14. December 2026
-
-![CreativeRoom, your local design studio for Mac](/creativeroom/cover.png)
 
 > We’ve released [CreativeRoom](https://creativeroom.optiflowz.com/), a free, open-source design studio for macOS. You can draw an icon, build a working prototype and present it to your team in the same app.
 >

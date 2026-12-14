@@ -204,17 +204,28 @@ export default async function Article({ params }: Props) {
                 slug={articleData.id}
               />
             </div>
-            <Image
-              className="article-cover"
-              src={articleData.cover.src}
-              alt={articleData.cover.alt || articleData.title}
-              width={1200}
-              height={675}
-              sizes="(max-width: 820px) calc(100vw - 40px), 800px"
-              unoptimized={isAnimatedCover}
-              priority
-              fetchPriority="high"
-            />
+            {articleData.youtubeVideoId ? (
+              <iframe
+                className="article-cover"
+                src={`https://www.youtube-nocookie.com/embed/${articleData.youtubeVideoId}`}
+                title={articleData.title}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allowFullScreen
+              />
+            ) : (
+              <Image
+                className="article-cover"
+                src={articleData.cover.src}
+                alt={articleData.cover.alt || articleData.title}
+                width={1200}
+                height={675}
+                sizes="(max-width: 820px) calc(100vw - 40px), 800px"
+                unoptimized={isAnimatedCover}
+                priority
+                fetchPriority="high"
+              />
+            )}
             {recording && (
               <ArticleListener
                 key={recording.src}

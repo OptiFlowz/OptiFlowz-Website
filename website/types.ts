@@ -11,6 +11,7 @@ export type ArticleItem = {
     category: string,
     banner: string,
     bannerPoster?: string,
+    youtubeVideoId?: string,
     excerpt?: string,
     seoTitle?: string,
     seoDescription?: string,
