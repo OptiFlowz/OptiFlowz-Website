@@ -3,8 +3,51 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowSVG } from "../constants";
+import { ArrowSVG, CREATIVE_ROOM_URL } from "../constants";
 import LazyContactForm from "./lazyContactForm";
+
+const projects = [
+  {
+    name: "CreativeRoom",
+    image: "/creativeroom/project.png",
+    alt: "MacBook displaying the CreativeRoom website and three Bloom Live poster designs",
+    title: "Open-Source Design Studio for Mac",
+    description: "We built CreativeRoom so designers can draw vectors, prototype interfaces and create presentations in one free Mac app.",
+    details: "Keep projects on your Mac and work offline, invite a teammate to edit live or host a shared library on your own server.",
+    tags: ["macOS", "SwiftUI", "Metal"],
+    href: CREATIVE_ROOM_URL,
+  },
+  {
+    name: "EAES Video Corner",
+    image: "/eaes-mockup-v2.webp",
+    alt: "EAES Video Corner Platform",
+    title: "Custom Video Platform for Surgical Education",
+    description: "Developed for EAES, VideoCorner is a custom streaming platform serving surgical education across Europe.",
+    details: "We built a scalable infrastructure to host complex medical curricula and deliver high-performance video content to thousands of professionals.",
+    tags: ["React", "Video Streaming", "EdTech"],
+    href: "https://videocorner.eaes.eu/",
+  },
+  {
+    name: "SAES Membership system",
+    image: "/saes-mockup-v2.webp",
+    alt: "SAES Membership System",
+    title: "Course & Certification System",
+    description: "A custom platform for the Association of Endoscopic Surgeons of Serbia (UEHS).",
+    details: "We built an integrated course system for managing educational programs and automated certification, simplifying their entire training and tracking process.",
+    tags: ["Wordpress", "FinTech", "EdTech"],
+    href: "https://uehs.org.rs/",
+  },
+  {
+    name: "SECHO Website & Membership System",
+    image: "/secho-mockup-v5.webp",
+    alt: "SECHO Membership System",
+    title: "Membership, Course & Certification Platform",
+    description: "A comprehensive platform for the Association for the Application of Ultrasound in Medicine and Biology of Serbia (SECHO).",
+    details: "We built an integrated membership, course, and certification system for managing educational programs, member access, and automated credential tracking—streamlining their entire medical education and professional development process.",
+    tags: ["Wordpress", "FinTech", "EdTech"],
+    href: "https://secho.org/",
+  },
+];
 
 export default function ProjectsSection() {
   const sectionRef = useRef<HTMLDivElement>(null);
@@ -71,7 +114,7 @@ export default function ProjectsSection() {
   // Fade-in observers
   useEffect(() => {
     const observers: IntersectionObserver[] = [];
-    const cards = document.querySelectorAll(".project-card-wrapper");
+    const cards = sectionRef.current?.querySelectorAll(".project-card-wrapper") ?? [];
 
     cards.forEach((card, index) => {
       const observer = new IntersectionObserver(
@@ -272,144 +315,49 @@ export default function ProjectsSection() {
             </div>
           </div>
 
-          {/* EAES Video Corner - Section 1 */}
-          <div className={`project-card-wrapper ${visibleSections.has(1) ? "visible" : ""}`}>
-            <div className="project-label">
-              <h3 data-tl-anchor>EAES Video Corner</h3>
-            </div>
-            <div className="project-card">
-              <Image
-                src="/eaes-mockup-v2.webp"
-                alt="EAES Video Corner Platform"
-                className="mockup-image"
-                width={1920}
-                height={1080}
-                sizes="(max-width: 500px) calc(100vw - 40px), (max-width: 800px) calc(100vw - 90px), (max-width: 950px) 400px, (max-width: 1200px) 500px, 650px"
-              />
-              <div className="project-card-info">
-                <div className="project-card-about">
-                  <h4>Custom Video Platform for Surgical Education</h4>
-                  <p>
-                    Developed for EAES, VideoCorner is a custom streaming
-                    platform serving surgical education across Europe.
-                  </p>
-                  <p>
-                    We built a scalable infrastructure to host complex medical
-                    curricula and deliver high-performance video content to
-                    thousands of professionals.
-                  </p>
+          {projects.map((project, index) => (
+            <div
+              key={project.href}
+              className={`project-card-wrapper ${visibleSections.has(index + 1) ? "visible" : ""}`}
+            >
+              <div className="project-label">
+                <h3 data-tl-anchor>{project.name}</h3>
+              </div>
+              <div className="project-card">
+                <Image
+                  src={project.image}
+                  alt={project.alt}
+                  className="mockup-image"
+                  width={1920}
+                  height={1080}
+                  sizes="(max-width: 500px) calc(100vw - 40px), (max-width: 800px) calc(100vw - 90px), (max-width: 950px) 400px, (max-width: 1200px) 500px, 650px"
+                />
+                <div className="project-card-info">
+                  <div className="project-card-about">
+                    <h4>{project.title}</h4>
+                    <p>{project.description}</p>
+                    <p>{project.details}</p>
+                  </div>
+                  <div className="project-tags">
+                    {project.tags.map((tag) => <span className="tag" key={tag}>{tag}</span>)}
+                  </div>
+                  <a
+                    href={project.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="button"
+                    aria-label={`Visit website: ${project.name}`}
+                  >
+                    Visit website
+                    {ArrowSVG}
+                  </a>
                 </div>
-                <div className="project-tags">
-                  <span className="tag">React</span>
-                  <span className="tag">Video Streaming</span>
-                  <span className="tag">EdTech</span>
-                </div>
-                <a
-                  href="https://videocorner.eaes.eu/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="button"
-                  aria-label="Visit website: EAES Video Corner"
-                >
-                  Visit website
-                  {ArrowSVG}
-                </a>
               </div>
             </div>
-          </div>
+          ))}
 
-          {/* SAES Membership System - Section 2 */}
-          <div className={`project-card-wrapper ${visibleSections.has(2) ? "visible" : ""}`}>
-            <div className="project-label">
-              <h3 data-tl-anchor>SAES Membership system</h3>
-            </div>
-            <div className="project-card">
-              <Image
-                src="/saes-mockup-v2.webp"
-                alt="SAES Membership System"
-                className="mockup-image"
-                width={1920}
-                height={1080}
-                sizes="(max-width: 500px) calc(100vw - 40px), (max-width: 800px) calc(100vw - 90px), (max-width: 950px) 400px, (max-width: 1200px) 500px, 650px"
-              />
-              <div className="project-card-info">
-                <div className="project-card-about">
-                  <h4>Course &amp; Certification System</h4>
-                  <p>
-                    A custom platform for the Association of Endoscopic
-                    Surgeons of Serbia (UEHS).
-                  </p>
-                  <p>
-                    We built an integrated course system for managing
-                    educational programs and automated certification,
-                    simplifying their entire training and tracking process.
-                  </p>
-                </div>
-                <div className="project-tags">
-                  <span className="tag">Wordpress</span>
-                  <span className="tag">FinTech</span>
-                  <span className="tag">EdTech</span>
-                </div>
-                <a
-                  href="https://uehs.org.rs/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="button"
-                  aria-label="Visit website: SAES Membership system"
-                >
-                  Visit website
-                  {ArrowSVG}
-                </a>
-              </div>
-            </div>
-          </div>
-
-          {/* SECHO Membership System - Section 3 */}
-          <div className={`project-card-wrapper ${visibleSections.has(3) ? "visible" : ""}`}>
-            <div className="project-label">
-              <h3 data-tl-anchor>SECHO Website & Membership System</h3>
-            </div>
-            <div className="project-card">
-              <Image
-                src="/secho-mockup-v5.webp"
-                alt="SECHO Membership System"
-                className="mockup-image"
-                width={1920}
-                height={1080}
-                sizes="(max-width: 500px) calc(100vw - 40px), (max-width: 800px) calc(100vw - 90px), (max-width: 950px) 400px, (max-width: 1200px) 500px, 650px"
-              />
-              <div className="project-card-info">
-                <div className="project-card-about">
-                  <h4>Membership, Course &amp; Certification Platform</h4>
-                  <p>
-                    A comprehensive platform for the Association for the Application of Ultrasound in Medicine and Biology of Serbia (SECHO).
-                  </p>
-                  <p>
-                    We built an integrated membership, course, and certification system for managing educational programs, member access, and automated credential tracking—streamlining their entire medical education and professional development process.
-                  </p>
-                </div>
-                <div className="project-tags">
-                  <span className="tag">Wordpress</span>
-                  <span className="tag">FinTech</span>
-                  <span className="tag">EdTech</span>
-                </div>
-                <a
-                  href="https://secho.org/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="button"
-                  aria-label="Visit website: SECHO Website and Membership System"
-                >
-                  Visit website
-                  {ArrowSVG}
-                </a>
-              </div>
-            </div>
-          </div>
-
-          {/* You could be next - Section 4 */}
           <div
-            className={`project-card-wrapper relative ${visibleSections.has(4) ? "visible" : ""}`}
+            className={`project-card-wrapper relative ${visibleSections.has(projects.length + 1) ? "visible" : ""}`}
           >
             <div className="opacity-0 pointer-events-none absolute top-[-15vh] max-[800px]:top-[-7vh]" id="contactForm" aria-hidden="true" />
             <div className="project-label contact-heading">
@@ -433,8 +381,6 @@ export default function ProjectsSection() {
 
             <LazyContactForm />
           </div>
-
-          {/* /Section 4 */}
         </div>
         {/* /projects-content */}
       </div>

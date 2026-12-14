@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CREATIVE_ROOM_URL } from "@/app/constants";
 import Image from "next/image";
 import FooterReveal from "./footerReveal";
 import FooterWordmark from "./footerWordmark";
@@ -70,6 +71,7 @@ export default function Footer() {
               <nav aria-label="Services">
                 <h2>Services</h2>
                 <Link href="/services/custom-video-platform">Video platforms</Link>
+                <a href={CREATIVE_ROOM_URL}>CreativeRoom</a>
                 <Link href="/services/web-design-and-development">Web design</Link>
                 <Link href="/services/business-automation">Automation</Link>
                 <Link href="/contact">Contact us</Link>

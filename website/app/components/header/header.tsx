@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { ArrowSVG } from "@/app/constants";
+import { ArrowSVG, CREATIVE_ROOM_URL } from "@/app/constants";
 import MobileMenuButton from "./mobileButton";
 import { socialLinks } from "@/lib/socialLinks";
 import { trackConversion } from "@/lib/analytics";
@@ -14,6 +14,12 @@ const serviceLinks = [
     href: "/services/custom-video-platform",
     label: "OptiFlowz Video Platform",
     image: "/services/CustomVideoPlatformBanner-v2.webp",
+    zoomThumbnail: false,
+  },
+  {
+    href: CREATIVE_ROOM_URL,
+    label: "CreativeRoom",
+    image: "/creativeroom/CRBanner.png",
     zoomThumbnail: false,
   },
   {

@@ -1,3 +1,5 @@
+export const CREATIVE_ROOM_URL = "https://creativeroom.optiflowz.com/";
+
 function Arrow({ down = false }: { down?: boolean }) {
   return (
     <svg
